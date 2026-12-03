@@ -1,4 +1,9 @@
 
+
+
+
+
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 
@@ -6,6 +11,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>عایق فیروز | طراحی درب و پنجره</title>
+  <script>
+    /* اعمال تم ذخیره‌شده پیش از نمایش صفحه برای جلوگیری از چشمک‌زدن */
+    (function () {
+      try {
+        if (localStorage.getItem('dashboard-theme') === 'dark') {
+          document.documentElement.classList.add('dark-theme');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <!-- <script>
     if (
       sessionStorage.getItem("projectInfoAccess") !== "true"
@@ -17,6 +32,7 @@
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
   <link rel="stylesheet" href="https://cdn.lineicons.com/4.0/lineicons.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.44.0/tabler-icons.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="stylesheet" href="./css/style.css">
 </head>
 
@@ -48,6 +64,10 @@
           <i class="ti ti-settings"></i>
           <span><strong>تنظیمات</strong></span>
         </a>
+        <button type="button" class="designer-theme-toggle" id="designerThemeToggle" aria-pressed="false">
+          <span class="designer-theme-icon"><i class="ti ti-moon"></i></span>
+          <span class="designer-theme-label">حالت تاریک</span>
+        </button>
       </div>
       <div class="shape-buttons">
         <button id="newBtn" class="primary">
@@ -125,26 +145,28 @@
         </div>
       </div>
       <div class="panel-divider user-divider"></div>
-      <button class="category-button" data-modal="mullionDialog">
-        <img src="./icons/mullion.svg" alt="" class="" />
-        <span><strong>مولین</strong></span>
-      </button>
-      <button class="category-button" data-modal="windowDialog">
-        <img src="./icons/window.svg" alt="" class="" />
-        <span><strong>پنجره</strong></span>
-      </button>
-      <button class="category-button" data-modal="doorDialog">
-        <img src="./icons/door.svg" alt="" class="" />
-        <span><strong>در</strong></span>
-      </button>
-      <button class="category-button" data-modal="panelDialog">
-        <img src="./icons/panel.svg" alt="" class="" />
-        <span><strong>پنل</strong></span>
-      </button>
-      <button class="category-button" data-modal="otherDialog">
-        <img src="./icons/other.svg" alt="" class="" />
-        <span><strong>سایر</strong></span>
-      </button>
+      <div class="left-category-grid">
+        <button class="category-button" data-modal="mullionDialog">
+          <img src="./icons/mullion.svg" alt="" />
+          <span><strong>مولین</strong></span>
+        </button>
+        <button class="category-button" data-modal="windowDialog">
+          <img src="./icons/window.svg" alt="" />
+          <span><strong>پنجره</strong></span>
+        </button>
+        <button class="category-button" data-modal="doorDialog">
+          <img src="./icons/door.svg" alt="" />
+          <span><strong>در</strong></span>
+        </button>
+        <button class="category-button" data-modal="panelDialog">
+          <img src="./icons/panel.svg" alt="" />
+          <span><strong>پنل</strong></span>
+        </button>
+        <button class="category-button" data-modal="otherDialog">
+          <img src="./icons/other.svg" alt="" />
+          <span><strong>سایر</strong></span>
+        </button>
+      </div>
       <div class="panel-divider"></div>
       <section class="card">
         <div id="partSettings">
@@ -684,38 +706,66 @@
   <!-- مدال سه بعدی -->
   <div id="myModal" class="modal" aria-hidden="true">
     <div class="modal-content wd-3d-modal-content">
-      <div class="wd-3d-modal-actions">
-        <button type="button" class="wd-3d-close-btn close" title="بستن">
-          <i class="ti ti-x"></i>
-        </button>
-        <button type="button" class="wd-3d-preview-btn" id="wd3DPreviewButton" title="پیش‌نمایش">
+      <div class="dialog-header wd-3d-modal-header">
+        <div>
+          <h2>نمایش سه‌بعدی</h2>
+        </div>
+        <button type="button" class="wd-3d-close-btn close close-dialog" title="بستن" aria-label="بستن">×</button>
+      </div>
+      
+      <div class="wd-3d-modal-body">
+        <div class="wd-3d-modal-actions">
+        <button type="button" class="wd-3d-preview-btn" id="wd3DPreviewButton" title="پیش‌نمایش" aria-label="پیش‌نمایش">
           <i class="ti ti-video"></i>
         </button>
-        <button type="button" class="wd-3d-preview-btn" id="wd3DRotateRightButton" title="چرخش راست ۱۸۰ درجه">
+        <button type="button" class="wd-3d-preview-btn" id="wd3DRotateRightButton" title="چرخش راست ۱۸۰ درجه" aria-label="چرخش راست ۱۸۰ درجه">
           <i class="ti ti-rotate-clockwise-2"></i>
         </button>
-        <button type="button" class="wd-3d-preview-btn" id="wd3DRotateLeftButton" title="چرخش چپ ۱۸۰ درجه">
+        <button type="button" class="wd-3d-preview-btn" id="wd3DRotateLeftButton" title="چرخش چپ ۱۸۰ درجه" aria-label="چرخش چپ ۱۸۰ درجه">
           <i class="ti ti-rotate-2"></i>
         </button>
-        <button type="button" class="wd-3d-preview-btn" id="wd3DRotateUpButton" title="چرخش بالا ۹۰ درجه">
+        <button type="button" class="wd-3d-preview-btn" id="wd3DRotateUpButton" title="چرخش بالا ۹۰ درجه" aria-label="چرخش بالا ۹۰ درجه">
           <i class="ti ti-arrow-up"></i>
         </button>
-        <button type="button" class="wd-3d-preview-btn" id="wd3DRotateDownButton" title="چرخش پایین ۹۰ درجه">
+        <button type="button" class="wd-3d-preview-btn" id="wd3DRotateDownButton" title="چرخش پایین ۹۰ درجه" aria-label="چرخش پایین ۹۰ درجه">
           <i class="ti ti-arrow-down"></i>
         </button>
-        <button type="button" class="wd-3d-preview-btn" id="wd3DZoomInButton" title="زوم نزدیک">
+        <button type="button" class="wd-3d-preview-btn" id="wd3DZoomInButton" title="زوم نزدیک" aria-label="زوم نزدیک">
           <i class="ti ti-zoom-in"></i>
         </button>
-        <button type="button" class="wd-3d-preview-btn" id="wd3DZoomOutButton" title="زوم دور">
+        <button type="button" class="wd-3d-preview-btn" id="wd3DZoomOutButton" title="زوم دور" aria-label="زوم دور">
           <i class="ti ti-zoom-out"></i>
         </button>
       </div>
-      <div class="wd-3d-modal-body">
         <div id="3d" class="wd-3d-view"></div>
       </div>
     </div>
   </div>
-  <script type="module" src="./js/main.js"></script>
+  <script>
+(function(){
+  const button = document.getElementById('designerThemeToggle');
+  if (!button) return;
+  const label = button.querySelector('.designer-theme-label');
+  const icon = button.querySelector('.designer-theme-icon i');
+  function applyTheme(dark) {
+    document.documentElement.classList.toggle('dark-theme', dark);
+    document.body.classList.toggle('dark-theme', dark);
+    if (label) label.textContent = dark ? 'حالت روشن' : 'حالت تاریک';
+    if (icon) icon.className = dark ? 'ti ti-sun' : 'ti ti-moon';
+    button.setAttribute('aria-pressed', String(dark));
+    document.dispatchEvent(new Event('designer-theme-change'));
+  }
+  let dark = document.documentElement.classList.contains('dark-theme');
+  try { dark = localStorage.getItem('dashboard-theme') === 'dark'; } catch(e) {}
+  applyTheme(dark);
+  button.addEventListener('click', function(){
+    dark = !document.body.classList.contains('dark-theme');
+    applyTheme(dark);
+    try { localStorage.setItem('dashboard-theme', dark ? 'dark' : 'light'); } catch(e) {}
+  });
+})();
+</script>
+<script type="module" src="./js/main.js"></script>
   <script>
     const projectInfo =
       sessionStorage.getItem("projectInfo");
