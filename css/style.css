@@ -2459,3 +2459,9 @@ html.dark-theme {
     justify-content: center !important;
   }
 }
+
+@media (max-width: 520px) {
+  .left-panel > .left-category-grid {
+    display: none !important;
+  }
+}

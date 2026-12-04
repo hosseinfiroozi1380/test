@@ -30,7 +30,7 @@
     openDirection: 'left', openingType: 'single',
     selected: null, tool: 'select', nextId: 1,
     history: [], future: [], drag: null,
-    frame: 60, sashFrame: 70, mullionWidth: 40, glassBorder: 15,
+    frame: 60, sashFrame: 70, mullionWidth: 50, glassBorder: 15,
     frameType: 'فریم معمولی',
     frameRekoub: 'خیر',
     mullionType: 'مولین اصلی',
@@ -379,8 +379,7 @@
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
     const isMobile = w <= 600;
-    // در موبایل حاشیه بیشتر می‌گذاریم تا خطوط اندازه‌گیری از بوم بیرون نزنند
-    // و طرح/اندازه‌ها زیر نوار ابزار بالای صفحه قرار نگیرند.
+    // محل فریم و خط اندازه‌گیری ارتفاع در سمت چپ ثابت می‌ماند.
     const padX = isMobile ? 62 : Math.min(125, Math.max(72, w * .14));
     const padY = isMobile ? Math.min(250, Math.max(210, h * .28)) : Math.min(105, Math.max(64, h * .15));
     const side = state.sideFrames[0] || null;
@@ -396,13 +395,19 @@
         ? state.height + gap + side.height
         : Math.max(state.height, side.height)
       : state.height;
-    const scale = Math.max(.01, Math.min(
+    const fitScale = Math.min(
       (w - padX * 2) / (totalWidth + (isMobile ? 0 : 30)),
       (h - padY * 2) / (totalHeight + (isMobile ? 0 : 30))
-    ) * state.zoom * (isMobile ? 0.88 : 1));
+    );
+    // لبه چپ با مقیاس قبلی محاسبه و ثابت می‌شود؛ بزرگ‌شدن فقط به سمت راست است.
+    const oldScale = Math.max(.01, fitScale * state.zoom * (isMobile ? 0.88 : 1));
+    const leftAnchorX = (w - totalWidth * oldScale) / 2;
+    // در موبایل فریم مربعی کمی بزرگ‌تر می‌شود؛ لبه چپ در جای قبلی می‌ماند.
+    // بزرگ‌شدن فقط از سمت راست انجام می‌شود و نسبت عرض به ارتفاع تغییر نمی‌کند.
+    const scale = Math.max(.01, fitScale * (isMobile ? 1.05 : 1) * state.zoom);
     const fw = state.width * scale;
     const fh = state.height * scale;
-    const groupX = (w - totalWidth * scale) / 2 + (state.panX || 0);
+    const groupX = (isMobile ? leftAnchorX : (w - totalWidth * scale) / 2) + (state.panX || 0);
     const groupY = (h - totalHeight * scale) / 2 + (state.panY || 0);
     const x = groupX + (side && side.direction === 'bottom'
       ? (totalWidth - state.width) * scale / 2 : 0);
