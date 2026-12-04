@@ -123,12 +123,12 @@ function setupLights() {
   const ambientLight = new THREE.HemisphereLight(
     0xffffff,
     0xdce6f2,
-    1.8
+    1.35
   );
   scene.add(ambientLight);
   const mainLight = new THREE.DirectionalLight(
     0xffffff,
-    2.2
+    2.0
   );
   mainLight.position.set(
     1000,
@@ -139,7 +139,7 @@ function setupLights() {
   scene.add(mainLight);
   const fillLight = new THREE.DirectionalLight(
     0xffffff,
-    1.0
+    0.7
   );
   fillLight.position.set(
     -1000,
@@ -149,7 +149,7 @@ function setupLights() {
   scene.add(fillLight);
   const backLight = new THREE.DirectionalLight(
     0xffffff,
-    0.8
+    0.55
   );
   backLight.position.set(
     0,
@@ -159,7 +159,7 @@ function setupLights() {
   scene.add(backLight);
   movingLight = new THREE.PointLight(
     0xffffff,
-    0.45
+    0.25
   );
   movingLight.position.set(
     500,
@@ -168,6 +168,42 @@ function setupLights() {
   );
   scene.add(movingLight);
 }
+function createFloorGrid(position = null) {
+  if (!scene) return;
+
+  if (floorGrid) {
+    scene.remove(floorGrid);
+    floorGrid.geometry?.dispose();
+    const oldMaterials = Array.isArray(floorGrid.material)
+      ? floorGrid.material
+      : [floorGrid.material];
+    oldMaterials.forEach(material => material?.dispose());
+  }
+
+  // رنگ‌های کف در هر دو حالت خاکستری می‌مانند؛ در حالت تاریک فقط ملایم‌ترند.
+  const colors = is3DDarkTheme
+    ? [0xb0b6c0, 0x89919d]
+    : [0xb8c0cc, 0xd3d8e0];
+
+  floorGrid = new THREE.GridHelper(5000, 50, colors[0], colors[1]);
+  floorGrid.position.copy(position || new THREE.Vector3(0, -1, 0));
+  floorGrid.renderOrder = 1;
+  floorGrid.visible = true;
+
+  const floorMaterials = Array.isArray(floorGrid.material)
+    ? floorGrid.material
+    : [floorGrid.material];
+
+  floorMaterials.forEach(material => {
+    material.transparent = true;
+    material.opacity = is3DDarkTheme ? 0.24 : 0.58;
+    material.depthWrite = false;
+    material.needsUpdate = true;
+  });
+
+  scene.add(floorGrid);
+}
+
 export function init3D(containerId = "3d") {
   container = document.getElementById(containerId);
   if (!container) {
@@ -184,7 +220,7 @@ export function init3D(containerId = "3d") {
   const width = Math.max(container.clientWidth, 300);
   const height = Math.max(container.clientHeight, 300);
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf8fafc);
+  scene.background = new THREE.Color(is3DDarkTheme ? 0x151c29 : 0xf8fafc);
   camera = new THREE.PerspectiveCamera(
     35,
     width / height,
@@ -233,18 +269,7 @@ export function init3D(containerId = "3d") {
   controls.maxDistance = 100000;
   controls.target.set(0, 0, 0);
   setupLights();
-  floorGrid = new THREE.GridHelper(
-    5000,
-    50,
-    0x9ca3af,
-    0xc4cbd4
-  );
-  floorGrid.position.y = -1;
-  floorGrid.material.transparent = true;
-  floorGrid.material.opacity = 0.58;
-  // کف شطرنجی در تمام اندازه‌های صفحه نمایش داده می‌شود.
-  floorGrid.visible = true;
-  scene.add(floorGrid);
+  createFloorGrid(new THREE.Vector3(0, -1, 0));
   window.addEventListener(
     "resize",
     resize3D
@@ -252,6 +277,26 @@ export function init3D(containerId = "3d") {
   startAnimation();
   return true;
 }
+let is3DDarkTheme = false;
+
+export function set3DTheme(dark) {
+  is3DDarkTheme = !!dark;
+
+  if (scene) {
+    scene.background = new THREE.Color(
+      is3DDarkTheme ? 0x151c29 : 0xf8fafc
+    );
+  }
+
+  if (floorGrid && scene) {
+    // فقط رنگ و شدت خطوط عوض می‌شود؛ جای کف شطرنجی کاملاً ثابت می‌ماند.
+    createFloorGrid(floorGrid.position.clone());
+  }
+
+  if (renderer) renderer.render(scene, camera);
+  return is3DDarkTheme;
+}
+
 export function resize3D() {
   if (!container || !camera || !renderer) {
     return;
@@ -826,11 +871,14 @@ async function build3DFromSVG(
       let zOffset = 0;
       if (type === "glass") {
         material = new THREE.MeshStandardMaterial({
-          color: svgColor || currentGlassColor,
+          color: svgColor && svgColor !== 0x000000
+            ? svgColor
+            : currentGlassColor,
           roughness: 0.12,
           metalness: 0.02,
           transparent: true,
           opacity: 0.35,
+          depthWrite: false,
           side: THREE.DoubleSide
         });
         depth = 10;
@@ -841,12 +889,22 @@ async function build3DFromSVG(
           material =
             new THREE.MeshStandardMaterial({
               color: svgColor,
-              roughness: 0.28,
-              metalness: 0.12,
+              roughness: 0.36,
+              metalness: 0.08,
             });
         }
         depth = 60;
-        zOffset = 0;
+
+        // اختلاف عمق بسیار کم باعث می‌شود فریم‌های روی‌هم
+        // در نمای سه‌بعدی مرز مشخصی داشته باشند.
+        const frameId = String(origId).toLowerCase();
+        if (frameId === "windowframe") {
+          zOffset = 8;
+        } else if (frameId === "doorframe") {
+          zOffset = 12;
+        } else {
+          zOffset = 0;
+        }
       }
       else if (type === "handle") {
         material = handleMat;
@@ -861,7 +919,7 @@ async function build3DFromSVG(
       else if (isMullian) {
         material = pvcWhiteMat;
         depth = 60;
-        zOffset = 0;
+        zOffset = 4;
       }
       else if (type === "panel") {
         material = new THREE.MeshStandardMaterial({
@@ -870,8 +928,8 @@ async function build3DFromSVG(
           metalness: 0.12,
           side: THREE.DoubleSide,
         });
-        depth = 28;
-        zOffset = 10;
+        depth = 32;
+        zOffset = 16;
       }
       const shapes =
         SVGLoader.createShapes(path);
@@ -901,8 +959,8 @@ async function build3DFromSVG(
           depth: depth,
           bevelEnabled: type === "frame",
           bevelSegments: 3,
-          bevelSize: 1,
-          bevelThickness: 1
+          bevelSize: 1.4,
+          bevelThickness: 1.2
         };
         const geometry =
           new THREE.ExtrudeGeometry(
@@ -924,6 +982,10 @@ async function build3DFromSVG(
         mesh.receiveShadow = false;
         mesh.position.z =
           zOffset;
+        if (type === "glass") {
+          // شیشه بعد از کف رسم شود، اما عمق را مسدود نکند.
+          mesh.renderOrder = 2;
+        }
         if (
           type === "handle" &&
           String(origId).toLowerCase() === "handlehand"
@@ -1030,9 +1092,9 @@ async function build3DFromSVG(
             );
             const edgeMaterial =
               new THREE.LineBasicMaterial({
-                color: 0x9ca3af,
+                color: 0x64748b,
                 transparent: true,
-                opacity: 0.32,
+                opacity: 0.52,
                 depthTest: true,
                 depthWrite: false
               });
@@ -2048,6 +2110,8 @@ window.update3DModel =
   update3DModel;
 window.init3D =
   init3D;
+window.set3DTheme =
+  set3DTheme;
 window.resize3D =
   resize3D;
 window.clear3DModel =

@@ -248,6 +248,8 @@
       .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   }
   const fa = n => String(Math.round(n)).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+  // اندازه‌های خطوط آبی فقط با گام‌های ۵ سانتی‌متر نمایش داده می‌شوند.
+  const roundDimensionToFive = value => Math.max(0, Math.round(Number(value || 0) / 5) * 5);
   const clone = value => JSON.parse(JSON.stringify(value));
   function snapshot() {
     return {
@@ -1427,8 +1429,8 @@
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           // اندازه‌ها فقط از عرض کل گرفته می‌شوند و هیچ‌وقت منفی نمایش داده نمی‌شوند.
-          const leftWidth = Math.max(0, Math.round((pos - left) * Number(state.width || 0)));
-          const rightWidth = Math.max(0, Math.round((right - pos) * Number(state.width || 0)));
+          const leftWidth = Math.max(0, roundDimensionToFive((pos - left) * Number(state.width || 0)));
+          const rightWidth = Math.max(0, roundDimensionToFive((right - pos) * Number(state.width || 0)));
           const leftEdgeX = inner.x + left * inner.w;
           const rightEdgeX = inner.x + right * inner.w;
           ctx.fillText(String(leftWidth), (leftEdgeX + mx) / 2, my - 8);
@@ -1449,8 +1451,8 @@
           ctx.textBaseline = 'middle';
           ctx.textAlign = 'left';
           // اندازه‌ها فقط از ارتفاع کل گرفته می‌شوند و هیچ‌وقت منفی نمایش داده نمی‌شوند.
-          const topHeight = Math.max(0, Math.round((pos - top) * Number(state.height || 0)));
-          const bottomHeight = Math.max(0, Math.round((bottom - pos) * Number(state.height || 0)));
+          const topHeight = Math.max(0, roundDimensionToFive((pos - top) * Number(state.height || 0)));
+          const bottomHeight = Math.max(0, roundDimensionToFive((bottom - pos) * Number(state.height || 0)));
           const topEdgeY = inner.y + top * inner.h;
           const bottomEdgeY = inner.y + bottom * inner.h;
           ctx.fillText(String(topHeight), mx + 12, (topEdgeY + my) / 2);
@@ -1574,12 +1576,12 @@
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#0066ff';
         ctx.fillText(
-          String(Math.round((d.previewPos - range.first) * state.width)),
+          String(roundDimensionToFive(d.previewPos * state.width)),
           (inner.x + range.first * inner.w + mx) / 2,
           guideY - 10
         );
         ctx.fillText(
-          String(Math.round((range.last - d.previewPos) * state.width)),
+          String(roundDimensionToFive((1 - d.previewPos) * state.width)),
           (mx + inner.x + range.last * inner.w) / 2,
           guideY - 10
         );
@@ -1606,12 +1608,12 @@
         ctx.font = `${state.dimensionFontWeight} ${fontSize}px ${state.dimensionFontFamily}`;
         ctx.globalAlpha = 1;
         ctx.fillText(
-          String(Math.round((d.previewPos - range.first) * state.height)),
+          String(roundDimensionToFive(d.previewPos * state.height)),
           guideX + 12,
           (inner.y + range.first * inner.h + my) / 2
         );
         ctx.fillText(
-          String(Math.round((range.last - d.previewPos) * state.height)),
+          String(roundDimensionToFive((1 - d.previewPos) * state.height)),
           guideX + 12,
           (my + inner.y + range.last * inner.h) / 2
         );
@@ -3563,6 +3565,45 @@
     const upper = next ? next.pos - mullionGap : 1 - frameGap;
     return nextPos >= lower && nextPos <= upper;
   }
+  function getMullionMoveBounds(
+    list,
+    current,
+    axis = 'vertical',
+    clearGap = 200,
+    boundaryList = [],
+    dimensionOverride = null
+  ) {
+    if (!Array.isArray(list) || !current) return { lower: 0, upper: 1 };
+    const isVertical = axis !== 'horizontal';
+    const firstKey = isVertical ? 'topId' : 'leftId';
+    const lastKey = isVertical ? 'bottomId' : 'rightId';
+    const spanOf = item => {
+      const firstBoundary = boundaryList.find(v => v.id === item[firstKey]);
+      const lastBoundary = boundaryList.find(v => v.id === item[lastKey]);
+      const a = firstBoundary ? Number(firstBoundary.pos) : 0;
+      const b = lastBoundary ? Number(lastBoundary.pos) : 1;
+      return { low: Math.min(a, b), high: Math.max(a, b) };
+    };
+    const currentSpan = spanOf(current);
+    const sameGrid = list.filter(item => {
+      if (item.id === current.id) return false;
+      const span = spanOf(item);
+      return Math.min(currentSpan.high, span.high) -
+        Math.max(currentSpan.low, span.low) > 0.0001;
+    }).sort((a, b) => a.pos - b.pos);
+    const dimension = Number(dimensionOverride) > 0
+      ? Number(dimensionOverride)
+      : (isVertical ? state.width : state.height);
+    if (!(dimension > 0)) return { lower: 0, upper: 1 };
+    const frameGap = Number(clearGap || 0) / dimension;
+    const mullionGap = (Number(state.mullionWidth || 0) + Number(clearGap || 0)) / dimension;
+    const previous = sameGrid.filter(item => item.pos < current.pos).pop();
+    const next = sameGrid.find(item => item.pos > current.pos);
+    return {
+      lower: previous ? previous.pos + mullionGap : frameGap,
+      upper: next ? next.pos - mullionGap : 1 - frameGap
+    };
+  }
   function canInsertMullion(list, item, axis, boundaryList, dimension) {
     const probe = { ...item, id: `__probe_${item.id}` };
     const testList = [...list, probe];
@@ -4375,12 +4416,22 @@
     if (state.drag.type === 'opening' || state.drag.type === 'panel') {
       state.drag.current = p;
     } else if (state.drag.type === 'mullion') {
-      state.drag.previewPos = Math.max(.04, Math.min(.96,
-        (p.x - (g.x + g.t)) / Math.max(1, g.fw - 2 * g.t)));
+      const item = state.mullions[state.drag.index];
+      const bounds = getMullionMoveBounds(
+        state.mullions, item, 'vertical', 200, state.horizontalMullions
+      );
+      const rawPos = (p.x - (g.x + g.t)) / Math.max(1, g.fw - 2 * g.t);
+      const snappedPos = roundDimensionToFive(rawPos * state.width) / Math.max(1, state.width);
+      state.drag.previewPos = Math.max(bounds.lower, Math.min(bounds.upper, snappedPos));
       state.previewMullion = p;
     } else if (state.drag.type === 'horizontalMullion') {
-      state.drag.previewPos = Math.max(.04, Math.min(.96,
-        (p.y - (g.y + g.t)) / Math.max(1, g.fh - 2 * g.t)));
+      const item = state.horizontalMullions[state.drag.index];
+      const bounds = getMullionMoveBounds(
+        state.horizontalMullions, item, 'horizontal', 200, state.mullions
+      );
+      const rawPos = (p.y - (g.y + g.t)) / Math.max(1, g.fh - 2 * g.t);
+      const snappedPos = roundDimensionToFive(rawPos * state.height) / Math.max(1, state.height);
+      state.drag.previewPos = Math.max(bounds.lower, Math.min(bounds.upper, snappedPos));
       state.previewMullion = p;
     } else if (state.drag.type === 'nestedMullion') {
       const a = state.drag.nestedArea;
@@ -5166,6 +5217,7 @@
     const openButton = document.getElementById('view3DButton');
     const modal = document.getElementById('myModal');
     const closeButton = modal?.querySelector('.wd-3d-close-btn');
+    const themeButton = document.getElementById('wd3DThemeToggle');
     if (!openButton || !modal || !closeButton) {
       console.error('دکمه یا مدال سه‌بعدی پیدا نشد.');
       return;
@@ -5257,40 +5309,8 @@
       const inner = { x: frame, y: frame, w: Math.max(1, width - 2 * frame), h: Math.max(1, height - 2 * frame) };
       const vertical = [...(state.mullions || [])].sort((a, b) => a.pos - b.pos);
       const horizontal = [...(state.horizontalMullions || [])].sort((a, b) => a.pos - b.pos);
-      const xs = [0, ...vertical.map(m => Math.max(0, Math.min(1, Number(m.pos) || 0))), 1];
-      const ys = [0, ...horizontal.map(m => Math.max(0, Math.min(1, Number(m.pos) || 0))), 1];
-      // شیشهٔ فریم اصلی فقط در خانه‌هایی ساخته می‌شود که بازشو ندارند.
-      // اگر در یک خانه پنجره یا در قرار گرفته باشد، شیشهٔ فریم اصلی آن خانه حذف می‌شود
-      // تا فقط شیشهٔ داخل فریم پنجره/در دیده شود و دو لایه شیشه روی هم نیفتد.
-      const openings = state.openings || [];
-      if (!openings.length) {
-        addRect(svg, 'flat', inner.x, inner.y, inner.w, inner.h, glassColor);
-      } else {
-        for (let row = 0; row < ys.length - 1; row++) {
-          for (let col = 0; col < xs.length - 1; col++) {
-            const leftMullion = vertical[col - 1] || null;
-            const rightMullion = vertical[col] || null;
-            const topMullion = horizontal[row - 1] || null;
-            const bottomMullion = horizontal[row] || null;
-            const leftId = leftMullion?.id ?? null;
-            const rightId = rightMullion?.id ?? null;
-            const topId = topMullion?.id ?? null;
-            const bottomId = bottomMullion?.id ?? null;
-            const hasOpening = openings.some(o =>
-              (o.leftId ?? null) === leftId &&
-              (o.rightId ?? null) === rightId &&
-              (o.topId ?? null) === topId &&
-              (o.bottomId ?? null) === bottomId
-            );
-            if (hasOpening) continue;
-            const x1 = inner.x + xs[col] * inner.w + (leftMullion ? mullionWidth / 2 : 0);
-            const x2 = inner.x + xs[col + 1] * inner.w - (rightMullion ? mullionWidth / 2 : 0);
-            const y1 = inner.y + ys[row] * inner.h + (topMullion ? mullionWidth / 2 : 0);
-            const y2 = inner.y + ys[row + 1] * inner.h - (bottomMullion ? mullionWidth / 2 : 0);
-            addRect(svg, 'flat', x1, y1, x2 - x1, y2 - y1, glassColor);
-          }
-        }
-      }
+      // شیشه فقط در محدوده واقعی مولین‌ها قطع می‌شود؛
+      // مولینی که فقط در یک سمت قرار دارد، شیشه سمت دیگر را تقسیم نمی‌کند.
       const clamp01 = value => Math.max(0, Math.min(1, Number.isFinite(Number(value)) ? Number(value) : 0));
       const segmentRange = (m, axis) => {
         const isVertical = axis === 'vertical';
@@ -5311,6 +5331,118 @@
           end: first - (firstItem ? halfRatio : 0)
         };
       };
+      const openings = state.openings || [];
+      const mullionAreas = [];
+      const openingAreas = [];
+      const xCuts = [inner.x, inner.x + inner.w];
+      const yCuts = [inner.y, inner.y + inner.h];
+
+      vertical.forEach(m => {
+        const centerX = inner.x + clamp01(m.pos) * inner.w;
+        const range = segmentRange(m, 'vertical');
+        const area = {
+          left: centerX - mullionWidth / 2,
+          right: centerX + mullionWidth / 2,
+          top: inner.y + range.start * inner.h,
+          bottom: inner.y + range.end * inner.h
+        };
+        if (area.right > area.left && area.bottom > area.top) {
+          mullionAreas.push(area);
+          xCuts.push(area.left, area.right);
+          yCuts.push(area.top, area.bottom);
+        }
+      });
+      horizontal.forEach(m => {
+        const centerY = inner.y + clamp01(m.pos) * inner.h;
+        const range = segmentRange(m, 'horizontal');
+        const area = {
+          left: inner.x + range.start * inner.w,
+          right: inner.x + range.end * inner.w,
+          top: centerY - mullionWidth / 2,
+          bottom: centerY + mullionWidth / 2
+        };
+        if (area.right > area.left && area.bottom > area.top) {
+          mullionAreas.push(area);
+          xCuts.push(area.left, area.right);
+          yCuts.push(area.top, area.bottom);
+        }
+      });
+      openings.forEach(o => {
+        const lm = vertical.find(m => m.id === o.leftId);
+        const rm = vertical.find(m => m.id === o.rightId);
+        const tm = horizontal.find(m => m.id === o.topId);
+        const bm = horizontal.find(m => m.id === o.bottomId);
+        const area = {
+          left: lm ? inner.x + clamp01(lm.pos) * inner.w : inner.x,
+          right: rm ? inner.x + clamp01(rm.pos) * inner.w : inner.x + inner.w,
+          top: tm ? inner.y + clamp01(tm.pos) * inner.h : inner.y,
+          bottom: bm ? inner.y + clamp01(bm.pos) * inner.h : inner.y + inner.h
+        };
+        if (area.right > area.left && area.bottom > area.top) {
+          openingAreas.push(area);
+          xCuts.push(area.left, area.right);
+          yCuts.push(area.top, area.bottom);
+        }
+      });
+
+      const uniqueCuts = (values, min, max) => [...new Set(values
+        .filter(Number.isFinite)
+        .map(value => Math.max(min, Math.min(max, value)))
+        .map(value => Math.round(value * 1000) / 1000))].sort((a, b) => a - b);
+      const gridX = uniqueCuts(xCuts, inner.x, inner.x + inner.w);
+      const gridY = uniqueCuts(yCuts, inner.y, inner.y + inner.h);
+      const blockedAreas = [...mullionAreas, ...openingAreas];
+      const activeRects = new Map();
+      const finishedRects = [];
+
+      // خانه‌های مجاورِ شیشه را دوباره به مستطیل‌های بزرگ‌تر ادغام می‌کنیم.
+      // در نتیجه خطوط فرضی شبکه باعث خالی شدن شیشه در سمت بدون مولین نمی‌شوند.
+      for (let row = 0; row < gridY.length - 1; row++) {
+        const top = gridY[row];
+        const bottom = gridY[row + 1];
+        const runs = [];
+        let runStart = null;
+        for (let col = 0; col < gridX.length - 1; col++) {
+          const left = gridX[col];
+          const right = gridX[col + 1];
+          const centerX = (left + right) / 2;
+          const centerY = (top + bottom) / 2;
+          const blocked = blockedAreas.some(area =>
+            centerX > area.left - 0.001 && centerX < area.right + 0.001 &&
+            centerY > area.top - 0.001 && centerY < area.bottom + 0.001
+          );
+          if (!blocked && right - left > 0.01) {
+            if (runStart === null) runStart = left;
+          } else if (runStart !== null) {
+            runs.push([runStart, left]);
+            runStart = null;
+          }
+        }
+        if (runStart !== null) runs.push([runStart, gridX[gridX.length - 1]]);
+
+        const currentKeys = new Set();
+        runs.forEach(([left, right]) => {
+          const key = `${left.toFixed(3)}:${right.toFixed(3)}`;
+          currentKeys.add(key);
+          const existing = activeRects.get(key);
+          if (existing && Math.abs(existing.bottom - top) < 0.01) {
+            existing.bottom = bottom;
+          } else {
+            if (existing) finishedRects.push(existing);
+            activeRects.set(key, { left, right, top, bottom });
+          }
+        });
+        for (const [key, rect] of activeRects) {
+          if (!currentKeys.has(key)) {
+            finishedRects.push(rect);
+            activeRects.delete(key);
+          }
+        }
+      }
+      finishedRects.push(...activeRects.values());
+      finishedRects.forEach(rect => {
+        addRect(svg, 'flat', rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, glassColor);
+      });
       vertical.forEach(m => {
         const x = inner.x + clamp01(m.pos) * inner.w - mullionWidth / 2;
         const range = segmentRange(m, 'vertical');
@@ -5419,6 +5551,33 @@
         return false;
       }
     }
+    let is3DDark = false;
+    try {
+      is3DDark = localStorage.getItem('3d-view-theme') === 'dark';
+    } catch (error) {}
+
+    function apply3DTheme(dark) {
+      is3DDark = !!dark;
+      modal.classList.toggle('wd-3d-dark', is3DDark);
+      if (themeButton) {
+        const icon = themeButton.querySelector('i');
+        if (icon) icon.className = is3DDark ? 'ti ti-sun' : 'ti ti-moon';
+        themeButton.title = is3DDark ? 'حالت روشن' : 'حالت تاریک';
+        themeButton.setAttribute('aria-label', themeButton.title);
+        themeButton.setAttribute('aria-pressed', String(is3DDark));
+      }
+      window.set3DTheme?.(is3DDark);
+    }
+
+    apply3DTheme(is3DDark);
+
+    themeButton?.addEventListener('click', () => {
+      apply3DTheme(!is3DDark);
+      try {
+        localStorage.setItem('3d-view-theme', is3DDark ? 'dark' : 'light');
+      } catch (error) {}
+    });
+
     function open3DModal() {
       modal.style.display = 'flex';
       modal.style.position = 'fixed';
@@ -5429,6 +5588,7 @@
       modal.setAttribute('aria-hidden', 'false');
       requestAnimationFrame(async () => {
         await set3D();
+        apply3DTheme(is3DDark);
         if (window.resize3D) window.resize3D();
       });
     }

@@ -2522,3 +2522,44 @@ html.dark-theme {
 .dark-theme .wd-system-message-box.info {
   background-color: rgba(30, 64, 120, .68) !important;
 }
+
+/* تم مستقل کانواس سه‌بعدی؛ از تم بوم اصلی جدا است */
+#myModal.wd-3d-dark .wd-3d-modal-content {
+  background: #202a3a;
+  color: #edf2fa;
+  border-color: #3b4960;
+}
+
+#myModal.wd-3d-dark .wd-3d-modal-header,
+#myModal.wd-3d-dark .wd-3d-modal-header h2 {
+  color: #edf2fa;
+}
+
+#myModal.wd-3d-dark .wd-3d-modal-body {
+  background: #151c29;
+  border-color: #3b4960;
+}
+
+#myModal.wd-3d-dark .wd-3d-modal-actions button {
+  background: #303d52;
+  color: #e1e8f3;
+  border-color: #59677d;
+}
+
+#myModal.wd-3d-dark .wd-3d-modal-actions button:hover {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
+
+#myModal.wd-3d-dark .wd-3d-close-btn {
+  background: #303d52;
+  color: #e1e8f3;
+  border-color: #59677d;
+}
+
+#myModal.wd-3d-dark .wd-3d-close-btn:hover {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
