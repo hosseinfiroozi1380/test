@@ -9,7 +9,7 @@
     fontStyle.textContent = `
       @font-face {
         font-family: "IRANSansWeb";
-        src: url("../fonts/IRANSansWeb-Medium.ttf") format("truetype");
+        src: url("./fonts/IRANSansWeb-Medium.ttf") format("truetype");
         font-weight: 500;
         font-style: normal;
         font-display: swap;
@@ -30,7 +30,7 @@
     openDirection: 'left', openingType: 'single',
     selected: null, tool: 'select', nextId: 1,
     history: [], future: [], drag: null,
-    frame: 60, sashFrame: 70, mullionWidth: 50, glassBorder: 15,
+    frame: 60, sashFrame: 70, mullionWidth: 50, glassBorder: 17.5,
     frameType: 'فریم معمولی',
     frameRekoub: 'خیر',
     mullionType: 'مولین اصلی',
@@ -45,7 +45,7 @@
     previewMullion: null,
     dimensionFontSize: 60,
     dimensionFontWeight: 'bold',
-    dimensionFontFamily: 'Roboto, sans-serif',
+    dimensionFontFamily: 'IRANSansWeb, Tahoma, Arial, sans-serif',
     dimensionFontWeight: '500',
     panX: 0, panY: 0,
     openingLineColor: '#1672f9',
@@ -5259,18 +5259,38 @@
       const horizontal = [...(state.horizontalMullions || [])].sort((a, b) => a.pos - b.pos);
       const xs = [0, ...vertical.map(m => Math.max(0, Math.min(1, Number(m.pos) || 0))), 1];
       const ys = [0, ...horizontal.map(m => Math.max(0, Math.min(1, Number(m.pos) || 0))), 1];
-      // شیشهٔ اصلی در مدل سه‌بعدی یک سطح پیوسته است؛
-      // گریدها و مولین‌ها فقط روی آن قرار می‌گیرند و شیشه را به چند قطعه تقسیم نمی‌کنند.
-      // این کار از درز/خط میانی ناشی از دو مش شیشهٔ مجزا جلوگیری می‌کند.
-      addRect(
-        svg,
-        'flat',
-        inner.x,
-        inner.y,
-        inner.w,
-        inner.h,
-        glassColor
-      );
+      // شیشهٔ فریم اصلی فقط در خانه‌هایی ساخته می‌شود که بازشو ندارند.
+      // اگر در یک خانه پنجره یا در قرار گرفته باشد، شیشهٔ فریم اصلی آن خانه حذف می‌شود
+      // تا فقط شیشهٔ داخل فریم پنجره/در دیده شود و دو لایه شیشه روی هم نیفتد.
+      const openings = state.openings || [];
+      if (!openings.length) {
+        addRect(svg, 'flat', inner.x, inner.y, inner.w, inner.h, glassColor);
+      } else {
+        for (let row = 0; row < ys.length - 1; row++) {
+          for (let col = 0; col < xs.length - 1; col++) {
+            const leftMullion = vertical[col - 1] || null;
+            const rightMullion = vertical[col] || null;
+            const topMullion = horizontal[row - 1] || null;
+            const bottomMullion = horizontal[row] || null;
+            const leftId = leftMullion?.id ?? null;
+            const rightId = rightMullion?.id ?? null;
+            const topId = topMullion?.id ?? null;
+            const bottomId = bottomMullion?.id ?? null;
+            const hasOpening = openings.some(o =>
+              (o.leftId ?? null) === leftId &&
+              (o.rightId ?? null) === rightId &&
+              (o.topId ?? null) === topId &&
+              (o.bottomId ?? null) === bottomId
+            );
+            if (hasOpening) continue;
+            const x1 = inner.x + xs[col] * inner.w + (leftMullion ? mullionWidth / 2 : 0);
+            const x2 = inner.x + xs[col + 1] * inner.w - (rightMullion ? mullionWidth / 2 : 0);
+            const y1 = inner.y + ys[row] * inner.h + (topMullion ? mullionWidth / 2 : 0);
+            const y2 = inner.y + ys[row + 1] * inner.h - (bottomMullion ? mullionWidth / 2 : 0);
+            addRect(svg, 'flat', x1, y1, x2 - x1, y2 - y1, glassColor);
+          }
+        }
+      }
       const clamp01 = value => Math.max(0, Math.min(1, Number.isFinite(Number(value)) ? Number(value) : 0));
       const segmentRange = (m, axis) => {
         const isVertical = axis === 'vertical';

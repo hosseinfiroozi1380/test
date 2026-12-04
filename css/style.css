@@ -1,3 +1,12 @@
+/* فونت فارسی؛ مسیر نسبت به فایل css/style.css است */
+@font-face {
+  font-family: "IRANSansWeb";
+  src: url("../fonts/IRANSansWeb-Medium.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
 /* AYEQ FIROOZ - WINDOW DESIGNER / DASHBOARD DESIGN SYSTEM */
 :root {
   --blue: #3478ed;
@@ -2464,4 +2473,52 @@ html.dark-theme {
   .left-panel > .left-category-grid {
     display: none !important;
   }
+}
+
+/* نمایش پیام سیستم از همان فریم اول با افکت شیشه‌ای */
+.wd-system-message {
+  transition: none !important;
+}
+
+.wd-system-message-box {
+  background-color: rgba(239, 246, 255, .58) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+  backdrop-filter: blur(18px) saturate(150%) !important;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  isolation: isolate;
+  will-change: backdrop-filter;
+  transition: none !important;
+}
+
+.wd-system-message-box.success {
+  background-color: rgba(220, 252, 231, .72) !important;
+}
+
+.wd-system-message-box.error {
+  background-color: rgba(254, 226, 226, .72) !important;
+}
+
+.wd-system-message-box.warning {
+  background-color: rgba(254, 243, 199, .76) !important;
+}
+
+.wd-system-message-box.info {
+  background-color: rgba(219, 234, 254, .72) !important;
+}
+
+.dark-theme .wd-system-message-box.success {
+  background-color: rgba(20, 83, 45, .68) !important;
+}
+
+.dark-theme .wd-system-message-box.error {
+  background-color: rgba(127, 29, 29, .68) !important;
+}
+
+.dark-theme .wd-system-message-box.warning {
+  background-color: rgba(120, 83, 10, .68) !important;
+}
+
+.dark-theme .wd-system-message-box.info {
+  background-color: rgba(30, 64, 120, .68) !important;
 }

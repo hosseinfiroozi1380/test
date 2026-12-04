@@ -242,9 +242,8 @@ export function init3D(containerId = "3d") {
   floorGrid.position.y = -1;
   floorGrid.material.transparent = true;
   floorGrid.material.opacity = 0.58;
-  // در نمایشگرهای موبایل، خطوط کف روی فریم و شیشه‌ها از نظر بصری تداخل ایجاد می‌کنند.
-  // کف شطرنجی در موبایل مخفی می‌شود و در دسکتاپ با وضوح قبلی باقی می‌ماند.
-  floorGrid.visible = window.innerWidth >= 768;
+  // کف شطرنجی در تمام اندازه‌های صفحه نمایش داده می‌شود.
+  floorGrid.visible = true;
   scene.add(floorGrid);
   window.addEventListener(
     "resize",
@@ -273,7 +272,7 @@ export function resize3D() {
     false
   );
   if (floorGrid) {
-    floorGrid.visible = width >= 768;
+    floorGrid.visible = true;
   }
 }
 function startAnimation() {
