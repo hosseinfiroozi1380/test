@@ -1,3 +1,13 @@
+/* Shared Persian font for dashboard and all management pages */
+@font-face {
+  font-family: "IRANSansWeb";
+  src: url("../fonts/IRANSansWeb-Medium.ttf?v=20261206-fixed") format("truetype");
+  font-style: normal;
+  /* Keep one stable local font face for normal and bold UI text. */
+  font-weight: 100 900;
+  font-display: block;
+}
+
 /* ==========================================
    AYEQ FIROOZ - MODERN DASHBOARD
 ========================================== */
@@ -1310,4 +1320,362 @@ html:has(body.dashboard-body) {
     padding: 0 9px;
     font-size: 9px;
   }
+}
+
+/* Shared management page styles */
+
+
+html,body{min-height:100%;margin:0}
+body.panel-page{min-width:320px;min-height:100vh;padding:30px clamp(14px,3vw,45px);background:#fff;color:#202b40;font-family:"IRANSansWeb",Tahoma,Arial,sans-serif;direction:rtl}
+.panel-container{width:100%;max-width:1380px;margin:0 auto}
+.panel-header{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:92px;padding:18px 22px;background:#fff;border:1px solid #edf0f5;border-radius:20px}
+.panel-brand{display:flex;align-items:center;gap:13px;min-width:0}
+.panel-brand img{width:54px;height:54px;object-fit:contain}
+.panel-brand h1{margin:0 0 5px;color:#17233b;font-size:19px;font-weight:800}
+.panel-brand p{margin:0;color:#929bad;font-size:11px;line-height:2}
+.panel-actions{display:flex;gap:8px;flex-wrap:wrap}
+.panel-btn{min-height:38px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:12px;background:#f5f7fb;color:#65718a;font:inherit;font-size:11px;cursor:pointer;text-decoration:none;transition:background .2s,color .2s}
+.panel-btn:hover{background:#e8effc;color:#3478ed}
+.panel-btn.primary{background:#3478ed;color:#fff}
+.panel-btn.primary:hover{background:#195bcf;color:#fff}
+.panel-title{margin:28px 0 15px}
+.panel-title h2{margin:0 0 5px;color:#1b2940;font-size:19px;font-weight:800}
+.panel-title p{margin:0;color:#929bad;font-size:11px;line-height:2}
+.panel-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.panel-kpi,.panel-card{min-width:0;padding:17px;background:#f7f9fc;border:1px solid #edf0f5;border-radius:18px}
+.panel-kpi span{display:block;margin-bottom:8px;color:#8994a8;font-size:10px}
+.panel-kpi strong{display:block;color:#202d43;font-size:19px;font-weight:800;overflow-wrap:anywhere}
+.panel-card{background:#fff}
+.panel-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.panel-section-head h3{margin:0;color:#1b2940;font-size:14px;font-weight:800}
+.panel-section-head small{color:#929bad;font-size:10px}
+.panel-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.panel-field{height:40px;min-width:150px;max-width:100%;padding:0 11px;border:1px solid #e8edf5;border-radius:10px;background:#fff;color:#26344c;font:inherit;font-size:11px;outline:none}
+.panel-field:focus{border-color:#8eb4ff;box-shadow:0 0 0 3px rgba(52,120,237,.08)}
+.panel-toolbar .search{flex:1;min-width:190px}
+.panel-table-wrap{width:100%;overflow:auto;border:1px solid #edf0f5;border-radius:12px}
+.panel-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:11px}
+.panel-table th,.panel-table td{padding:12px 10px;text-align:right;border-bottom:1px solid #edf0f5}
+.panel-table th{color:#7d899e;background:#f7f9fc;font-weight:800}
+.panel-table tbody tr:last-child td{border-bottom:0}
+.panel-table tbody tr:hover{background:#f8faff}
+.panel-empty{text-align:center;color:#929bad;padding:28px}
+.panel-actions-cell{display:flex;gap:5px}
+.panel-mini{min-height:30px;padding:0 9px;font-size:10px}
+.panel-mini.danger{background:#fff1f1;color:#c74343}
+.panel-note{margin:12px 0 0;color:#929bad;font-size:10px;line-height:2}
+.panel-modal{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:15px;background:rgba(15,27,46,.48)}
+.panel-modal.open{display:flex}
+.panel-modal-box{width:min(680px,100%);max-height:90vh;overflow:auto;padding:20px;background:#fff;border:1px solid #edf0f5;border-radius:18px;box-shadow:0 20px 70px rgba(20,35,60,.18)}
+.panel-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.panel-modal-head h3{margin:0;color:#1b2940;font-size:15px}
+.panel-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.panel-form-field{min-width:0}
+.panel-form-field.full{grid-column:1/-1}
+.panel-form-field label{display:block;margin-bottom:6px;color:#7d899e;font-size:10px}
+.panel-form-field input,.panel-form-field select,.panel-form-field textarea{width:100%;min-width:0;min-height:40px;padding:8px 10px;border:1px solid #e8edf5;border-radius:10px;background:#fff;color:#26344c;font:inherit;font-size:11px;box-sizing:border-box}
+.panel-form-field textarea{min-height:80px;resize:vertical}
+.panel-modal-actions{display:flex;justify-content:flex-start;gap:8px;margin-top:17px}
+.dark-theme{background:#101827!important;color:#e7edf7!important}
+.dark-theme .panel-header,.dark-theme .panel-card,.dark-theme .panel-modal-box{background:#1b2738;border-color:#344158}
+.dark-theme .panel-brand h1,.dark-theme .panel-title h2,.dark-theme .panel-section-head h3,.dark-theme .panel-modal-head h3,.dark-theme .panel-kpi strong{color:#e7edf7}
+.dark-theme .panel-brand p,.dark-theme .panel-title p,.dark-theme .panel-kpi span,.dark-theme .panel-section-head small,.dark-theme .panel-note,.dark-theme .panel-form-field label{color:#a7b3c7}
+.dark-theme .panel-kpi{background:#202e43;border-color:#344158}
+.dark-theme .panel-btn{background:#29384e;color:#dce6f5}
+.dark-theme .panel-btn.primary{background:#3478ed;color:#fff}
+.dark-theme .panel-field,.dark-theme .panel-form-field input,.dark-theme .panel-form-field select,.dark-theme .panel-form-field textarea{background:#172235;border-color:#3a4960;color:#e7edf7}
+.dark-theme .panel-table-wrap{border-color:#344158}
+.dark-theme .panel-table th,.dark-theme .panel-table td{border-color:#344158}
+.dark-theme .panel-table th{background:#243349;color:#b8c5d8}
+.dark-theme .panel-table tbody tr:hover{background:#25354b}
+.dark-theme .panel-empty{color:#a7b3c7}
+.dark-theme .panel-mini.danger{background:#482b35;color:#ffb4b4}
+@media(max-width:760px){body.panel-page{padding:14px}.panel-header{align-items:flex-start;flex-direction:column;padding:15px}.panel-brand img{width:46px;height:46px}.panel-brand h1{font-size:16px}.panel-actions{width:100%}.panel-actions .panel-btn{flex:1}.panel-title{margin-top:22px}.panel-kpis{gap:7px}.panel-kpi{padding:11px}.panel-kpi span{font-size:9px}.panel-kpi strong{font-size:14px}.panel-card{padding:12px}.panel-section-head{align-items:flex-start}.panel-toolbar .search{min-width:100%}.panel-form-grid{grid-template-columns:1fr}.panel-form-field.full{grid-column:auto}.panel-modal-box{padding:14px}}
+
+/* Updated management page heading: first header row removed */
+.panel-title{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:12px 0 16px;padding:8px 2px}
+.panel-title-text{min-width:0;text-align:right}
+.panel-title h2{margin:0 0 5px}
+.panel-title p{margin:0}
+.panel-back{width:42px;height:42px;flex:0 0 42px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e8edf5;border-radius:13px;background:#fff;color:#65718a;text-decoration:none;transition:background .2s,color .2s,border-color .2s}
+.panel-back:hover{background:#e8effc;border-color:#cfe0ff;color:#3478ed}
+.panel-back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dark-theme .panel-back{background:#29384e;border-color:#3a4960;color:#dce6f5}
+.dark-theme .panel-back:hover{background:#344967;color:#fff}
+@media(max-width:760px){.panel-title{margin:8px 0 14px;padding:5px 1px}.panel-back{width:39px;height:39px;flex-basis:39px}}
+
+/* Management pages use the same button language as dashboard tools */
+.panel-page .panel-btn{
+ color:#344158;
+ background:#f7f9fc;
+ border:0;
+ border-radius:12px;
+ box-shadow:none;
+ font-family:inherit;
+ font-weight:700;
+ transition:background-color .22s ease,color .22s ease;
+}
+.panel-page .panel-btn:hover,
+.panel-page .panel-btn:focus-visible{
+ color:#fff;
+ background:#3478ed;
+ outline:none;
+}
+.panel-page .panel-btn.primary{color:#344158;background:#f7f9fc}
+.panel-page .panel-btn.primary:hover{color:#fff;background:#3478ed}
+.panel-page .panel-btn.danger{color:#344158;background:#f7f9fc}
+.panel-page .panel-btn.danger:hover{color:#fff;background:#3478ed}
+.panel-page .panel-back{color:#344158;background:#f7f9fc;border:0}
+.panel-page .panel-back:hover{color:#fff;background:#3478ed}
+.panel-page .panel-actions-cell .panel-btn{min-width:60px}
+.panel-page .panel-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.panel-page.dark-theme .panel-btn,
+.dark-theme .panel-page .panel-btn{color:#e1e8f3;background:#202d40}
+.panel-page.dark-theme .panel-btn:hover,
+.dark-theme .panel-page .panel-btn:hover{color:#fff;background:#3478ed}
+.dark-theme .panel-page .panel-back{color:#e1e8f3;background:#202d40}
+.dark-theme .panel-page .panel-back:hover{color:#fff;background:#3478ed}
+
+
+/* Final shared typography and management layout normalization */
+html:has(body.dashboard-body) {
+  font-family: "IRANSansWeb", Tahoma, Arial, sans-serif;
+}
+body.dashboard-body,
+body.dashboard-body * {
+  font-family: "IRANSansWeb", Tahoma, Arial, sans-serif;
+}
+body.panel-page {
+  min-height: 100vh;
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  line-height: 1.8;
+}
+.panel-page .panel-section-head,
+.panel-page .panel-toolbar,
+.panel-page .panel-modal-head,
+.panel-page .panel-modal-actions {
+  align-items: center;
+}
+.panel-page .panel-table th,
+.panel-page .panel-table td {
+  vertical-align: middle;
+  line-height: 1.8;
+}
+.panel-page input,
+.panel-page select,
+.panel-page textarea,
+.panel-page button {
+  font-family: inherit;
+}
+
+
+/* Fix: management pages were wider than the viewport because body used
+   width:100% together with horizontal padding (content-box sizing). */
+html:has(body.panel-page) {
+  width: 100%; max-width: 100%; overflow-x: clip;
+}
+body.dashboard-body.panel-page {
+  display: block; width: 100%; max-width: 100%; min-width: 0;
+  box-sizing: border-box; margin: 0;
+  padding-inline: clamp(12px, 3vw, 42px); overflow-x: clip;
+}
+body.dashboard-body.panel-page *,
+body.dashboard-body.panel-page *::before,
+body.dashboard-body.panel-page *::after { box-sizing: border-box; }
+.panel-page .panel-container {
+  display: block; width: 100%; max-width: 1380px; min-width: 0;
+  margin-inline: auto;
+}
+.panel-page .panel-header, .panel-page .panel-title,
+.panel-page .panel-kpis, .panel-page .panel-card,
+.panel-page .panel-section-head, .panel-page .panel-toolbar {
+  min-width: 0; max-width: 100%;
+}
+.panel-page .panel-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.panel-page .panel-table-wrap { max-width: 100%; min-width: 0; }
+@media (max-width: 760px) {
+  body.dashboard-body.panel-page { width: 100%; min-width: 0; padding-inline: 12px; }
+  .panel-page .panel-container { width: 100%; min-width: 0; }
+  .panel-page .panel-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) {
+  body.dashboard-body.panel-page { padding-inline: 9px; }
+  .panel-page .panel-kpis { gap: 6px; }
+  .panel-page .panel-kpi { min-width: 0; padding: 9px 7px; }
+}
+
+/* ==========================================
+   FINAL FIXES
+   - Prevent strike-through on management controls
+   - Improve light dashboard readability only
+   - Keep dark theme appearance unchanged
+========================================== */
+
+/* Management actions are links styled as buttons in several panels.
+   Reset decoration on the control and all of its text/icon descendants. */
+.panel-page .panel-btn,
+.panel-page .panel-btn *,
+.panel-page .panel-back,
+.panel-page .panel-back *,
+.dashboard-body .dashboard-tool,
+.dashboard-body .dashboard-tool * {
+  text-decoration: none !important;
+}
+
+/* Lock the dashboard typography to the bundled IRANSansWeb face. */
+html:has(body.dashboard-body),
+body.dashboard-body,
+body.dashboard-body * {
+  font-family: "IRANSansWeb", Tahoma, Arial, sans-serif !important;
+}
+
+/* Light dashboard contrast corrections only.
+   These selectors intentionally exclude the dark theme and management pages. */
+body.dashboard-body:not(.dark-theme):not(.panel-page) {
+  color: #202b40;
+  background: #f7f9fc !important;
+}
+
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-header {
+  background: #ffffff;
+  border-color: #dce3ee;
+  box-shadow: 0 5px 20px rgba(30, 48, 76, .055);
+}
+
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-brand strong,
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-title h1,
+body.dashboard-body:not(.dark-theme):not(.panel-page) .customer-details strong,
+body.dashboard-body:not(.dark-theme):not(.panel-page) .customer-info strong {
+  color: #17243b;
+}
+
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-brand small,
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-title p,
+body.dashboard-body:not(.dark-theme):not(.panel-page) .customer-details span,
+body.dashboard-body:not(.dark-theme):not(.panel-page) .customer-contact {
+  color: #58667d;
+}
+
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-customer {
+  background: #eef3fa;
+  border: 1px solid #dce5f1;
+}
+
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-tool,
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-tool:nth-child(8) {
+  color: #263650 !important;
+  background: #ffffff !important;
+  border: 1px solid #d8e1ed !important;
+  box-shadow: 0 3px 12px rgba(30, 48, 76, .045);
+}
+
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-tool:hover {
+  color: #ffffff !important;
+}
+
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-tool:nth-child(1):hover {
+  background: #3478ed !important; border-color: #3478ed !important;
+}
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-tool:nth-child(2):hover {
+  background: #139b79 !important; border-color: #139b79 !important;
+}
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-tool:nth-child(3):hover {
+  background: #d28b22 !important; border-color: #d28b22 !important;
+}
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-tool:nth-child(4):hover {
+  background: #8861d8 !important; border-color: #8861d8 !important;
+}
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-tool:nth-child(5):hover {
+  background: #1594a8 !important; border-color: #1594a8 !important;
+}
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-tool:nth-child(6):hover {
+  background: #e16b52 !important; border-color: #e16b52 !important;
+}
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-tool:nth-child(7):hover {
+  background: #619b40 !important; border-color: #619b40 !important;
+}
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-tool:nth-child(8):hover {
+  background: #6576c5 !important; border-color: #6576c5 !important;
+}
+
+body.dashboard-body:not(.dark-theme):not(.panel-page) .customer-info .customer-system {
+  color: #245db5 !important;
+  background: #e1edff !important;
+  border-color: #c7dcff !important;
+}
+
+/* Ensure the dashboard controls remain legible on the light surface. */
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-header-actions button {
+  color: #43516a;
+  background: #edf1f7;
+}
+body.dashboard-body:not(.dark-theme):not(.panel-page) .dashboard-header-actions button:hover {
+  color: #ffffff;
+  background: #3979ed;
+}
+body.dashboard-body:not(.dark-theme):not(.panel-page) .theme-toggle {
+  color: #344158;
+  background: linear-gradient(145deg, #ffffff, #e8edf5);
+  border-color: #d4dce8;
+}
+
+
+/* Management pages: reuse the dashboard light-theme palette */
+body.dashboard-body.panel-page:not(.dark-theme) {
+  background: #f7f9fc !important;
+  color: #202b40;
+}
+body.dashboard-body.panel-page:not(.dark-theme) .panel-title h2,
+body.dashboard-body.panel-page:not(.dark-theme) .panel-section-head h3,
+body.dashboard-body.panel-page:not(.dark-theme) .panel-modal-head h3 {
+  color: #17243b;
+}
+body.dashboard-body.panel-page:not(.dark-theme) .panel-title p,
+body.dashboard-body.panel-page:not(.dark-theme) .panel-kpi span,
+body.dashboard-body.panel-page:not(.dark-theme) .panel-section-head small,
+body.dashboard-body.panel-page:not(.dark-theme) .panel-note,
+body.dashboard-body.panel-page:not(.dark-theme) .panel-form-field label {
+  color: #68768d;
+}
+body.dashboard-body.panel-page:not(.dark-theme) .panel-kpi,
+body.dashboard-body.panel-page:not(.dark-theme) .panel-card,
+body.dashboard-body.panel-page:not(.dark-theme) .panel-modal-box {
+  background: #fff;
+  border-color: #e5ebf4;
+}
+body.dashboard-body.panel-page:not(.dark-theme) .panel-kpi strong,
+body.dashboard-body.panel-page:not(.dark-theme) .panel-table td {
+  color: #202b40;
+}
+body.dashboard-body.panel-page:not(.dark-theme) .panel-table th {
+  color: #53627a;
+  background: #f7f9fc;
+  border-color: #e5ebf4;
+}
+body.dashboard-body.panel-page:not(.dark-theme) .panel-table td {
+  border-color: #edf1f6;
+}
+body.dashboard-body.panel-page:not(.dark-theme) .panel-table tbody tr:hover {
+  background: #f0f5ff;
+}
+body.dashboard-body.panel-page:not(.dark-theme) .panel-field,
+body.dashboard-body.panel-page:not(.dark-theme) .panel-form-field input,
+body.dashboard-body.panel-page:not(.dark-theme) .panel-form-field select,
+body.dashboard-body.panel-page:not(.dark-theme) .panel-form-field textarea {
+  color: #26344c;
+  background: #fff;
+  border-color: #e5ebf4;
+}
+body.dashboard-body.panel-page:not(.dark-theme) .panel-btn {
+  color: #344158;
+  background: #f7f9fc;
+}
+body.dashboard-body.panel-page:not(.dark-theme) .panel-btn.primary {
+  color: #fff;
+  background: #3478ed;
+}
+body.dashboard-body.panel-page:not(.dark-theme) .panel-note {
+  color: #68768d;
 }

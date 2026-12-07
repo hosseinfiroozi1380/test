@@ -500,10 +500,11 @@
     const topPos = topM ? topM.pos : 0;
     const bottomPos = bottomM ? bottomM.pos : 1;
     const mw = Math.max(3, state.mullionWidth * geom().scale);
-    const startX = leftM ? inner.x + leftPos * inner.w + mw * 0.3 : x + t * 0.98;
-    const endX = rightM ? inner.x + rightPos * inner.w - mw * 0.3 : x + fw - t * 0.98;
-    const startY = topM ? inner.y + topPos * inner.h + mw * 0.3 : y + t * 0.98;
-    const endY = bottomM ? inner.y + bottomPos * inner.h - mw * 0.3 : y + fh - t * 0.98;
+    // مرز بازشو نیز از مرکز جدید مولین پیروی می‌کند تا قاب پنجره/در با مولین فاصله نگیرد.
+    const startX = leftM ? x + leftPos * fw + mw * 0.3 : x + t * 0.98;
+    const endX = rightM ? x + rightPos * fw - mw * 0.3 : x + fw - t * 0.98;
+    const startY = topM ? y + topPos * fh + mw * 0.3 : y + t * 0.98;
+    const endY = bottomM ? y + bottomPos * fh - mw * 0.3 : y + fh - t * 0.98;
     return {
       leftM, rightM, topM, bottomM,
       x: startX,
@@ -1560,7 +1561,8 @@
       ctx.textBaseline = 'middle';
       if (d.type === 'mullion' && Number.isFinite(d.previewPos)) {
         const range = getMullionRange(state.mullions[d.index], 'vertical');
-        const mx = inner.x + d.previewPos * inner.w;
+        // پیش‌نمایش جابه‌جایی باید دقیقاً از همان مختصات خط اندازه و مولین نهایی استفاده کند.
+        const mx = x + d.previewPos * fw;
         const y1 = inner.y + range.first * inner.h;
         const y2 = inner.y + range.last * inner.h;
         const mw = Math.max(3, state.mullionWidth * g.scale);
@@ -1577,12 +1579,12 @@
         ctx.fillStyle = '#0066ff';
         ctx.fillText(
           String(roundDimensionToFive(d.previewPos * state.width)),
-          (inner.x + range.first * inner.w + mx) / 2,
+          (x + range.first * fw + mx) / 2,
           guideY - 10
         );
         ctx.fillText(
           String(roundDimensionToFive((1 - d.previewPos) * state.width)),
-          (mx + inner.x + range.last * inner.w) / 2,
+          (mx + x + range.last * fw) / 2,
           guideY - 10
         );
       } else if (d.type === 'horizontalMullion' && Number.isFinite(d.previewPos)) {
@@ -1590,7 +1592,8 @@
           state.horizontalMullions[d.index],
           'horizontal'
         );
-        const my = inner.y + d.previewPos * inner.h;
+        // پیش‌نمایش مولین افقی نیز با خط اندازه و محل نهایی یکسان است.
+        const my = y + d.previewPos * fh;
         const x1 = inner.x + range.first * inner.w;
         const x2 = inner.x + range.last * inner.w;
         const mh = Math.max(3, state.mullionWidth * g.scale);
@@ -1610,12 +1613,12 @@
         ctx.fillText(
           String(roundDimensionToFive(d.previewPos * state.height)),
           guideX + 12,
-          (inner.y + range.first * inner.h + my) / 2
+          (y + range.first * fh + my) / 2
         );
         ctx.fillText(
           String(roundDimensionToFive((1 - d.previewPos) * state.height)),
           guideX + 12,
-          (my + inner.y + range.last * inner.h) / 2
+          (my + y + range.last * fh) / 2
         );
       } else if (d.type === 'opening' && d.current) {
         const gp = glassAt(d.current);
@@ -1758,6 +1761,14 @@
   function drawMullions(g, inner, mullions = state.mullions, horizontalMullions = state.horizontalMullions, nested = false) {
     const scale = g.scale || 1;
     const mw = Math.max(3, state.mullionWidth * scale);
+    // مرکز مولین اصلی با محل تقسیم‌بندی خط اندازه یکی می‌شود؛
+    // ضخامت نوار و مختصات مولین‌های تو در تو بدون تغییر می‌ماند.
+    const mullionCenterX = m => nested
+      ? inner.x + m.pos * inner.w
+      : g.x + m.pos * g.fw;
+    const mullionCenterY = m => nested
+      ? inner.y + m.pos * inner.h
+      : g.y + m.pos * g.fh;
     if (nested && (mullions.length || horizontalMullions.length)) {
       const glassBorder = Math.max(1, state.glassBorder * scale);
       const vertical = [...mullions].sort((a, b) => a.pos - b.pos);
@@ -1852,7 +1863,7 @@
       }
     }
     mullions.forEach((m, i) => {
-      const mx = inner.x + m.pos * inner.w;
+      const mx = mullionCenterX(m);
       let first = 0;
       let last = 1;
       if (nested) {
@@ -1869,8 +1880,14 @@
         first = range.first;
         last = range.last;
       }
-      const y1 = inner.y + first * inner.h;
-      const y2 = inner.y + last * inner.h;
+      const topJoin = !nested ? horizontalMullions.find(v => v.id === m.topId) : null;
+      const bottomJoin = !nested ? horizontalMullions.find(v => v.id === m.bottomId) : null;
+      const y1 = topJoin
+        ? g.y + topJoin.pos * g.fh + mw / 2
+        : inner.y + first * inner.h;
+      const y2 = bottomJoin
+        ? g.y + bottomJoin.pos * g.fh - mw / 2
+        : inner.y + last * inner.h;
       if (y2 <= y1) return;
       const bx = mx - mw / 2;
       const selected = nested
@@ -1878,12 +1895,12 @@
         : state.selected?.type === 'mullion' && state.selected.index === i;
       drawMullionStrip(bx, y1, mw, y2 - y1, selected, scale);
       if (nested && state.drag?.type === 'nestedMullion' && state.drag.nestedId === m.id && Number.isFinite(state.drag.previewPos)) {
-        const previewX = inner.x + state.drag.previewPos * inner.w;
+        const previewX = nested ? inner.x + state.drag.previewPos * inner.w : g.x + state.drag.previewPos * g.fw;
         drawMullionStrip(previewX - mw / 2, y1, mw, Math.max(0, y2 - y1), true, scale);
       }
     });
     horizontalMullions.forEach((m, i) => {
-      const my = inner.y + m.pos * inner.h;
+      const my = mullionCenterY(m);
       let first = 0;
       let last = 1;
       if (nested) {
@@ -1900,8 +1917,14 @@
         first = range.first;
         last = range.last;
       }
-      const x1 = inner.x + first * inner.w;
-      const x2 = inner.x + last * inner.w;
+      const leftJoin = !nested ? mullions.find(v => v.id === m.leftId) : null;
+      const rightJoin = !nested ? mullions.find(v => v.id === m.rightId) : null;
+      const x1 = leftJoin
+        ? g.x + leftJoin.pos * g.fw + mw / 2
+        : inner.x + first * inner.w;
+      const x2 = rightJoin
+        ? g.x + rightJoin.pos * g.fw - mw / 2
+        : inner.x + last * inner.w;
       if (x2 <= x1) return;
       const by = my - mw / 2;
       const selected = nested
@@ -1909,7 +1932,7 @@
         : state.selected?.type === 'horizontalMullion' && state.selected.index === i;
       drawMullionStrip(x1, by, x2 - x1, mw, selected, scale);
       if (nested && state.drag?.type === 'nestedHorizontalMullion' && state.drag.nestedId === m.id && Number.isFinite(state.drag.previewPos)) {
-        const previewY = inner.y + state.drag.previewPos * inner.h;
+        const previewY = nested ? inner.y + state.drag.previewPos * inner.h : g.y + state.drag.previewPos * g.fh;
         drawMullionStrip(x1, previewY - mw / 2, Math.max(0, x2 - x1), mw, true, scale);
       }
     });
@@ -1939,13 +1962,13 @@
       const rightMullion = state.mullions.find(m => m.id === panel.rightId);
       const topMullion = state.horizontalMullions.find(m => m.id === panel.topId);
       const bottomMullion = state.horizontalMullions.find(m => m.id === panel.bottomId);
-      const left = inner.x + (leftMullion?.pos || 0) * inner.w
+      const left = (leftMullion ? g.x + leftMullion.pos * g.fw : inner.x)
         + (leftMullion ? mullionWidth / 2 : 0);
-      const right = inner.x + (rightMullion?.pos ?? 1) * inner.w
+      const right = (rightMullion ? g.x + rightMullion.pos * g.fw : inner.x + inner.w)
         - (rightMullion ? mullionWidth / 2 : 0);
-      const top = inner.y + (topMullion?.pos || 0) * inner.h
+      const top = (topMullion ? g.y + topMullion.pos * g.fh : inner.y)
         + (topMullion ? mullionWidth / 2 : 0);
-      const bottom = inner.y + (bottomMullion?.pos ?? 1) * inner.h
+      const bottom = (bottomMullion ? g.y + bottomMullion.pos * g.fh : inner.y + inner.h)
         - (bottomMullion ? mullionWidth / 2 : 0);
       const x = left + glassBorder;
       const y = top + glassBorder;
@@ -2154,9 +2177,15 @@
       // هر قطعه با سرِ فارسی‌بُر ۴۵ درجه رسم می‌شود تا چهار گوشهٔ اتصال تمیز باشد.
       state.mullions.forEach(m => {
         const range = getMullionRange(m, 'vertical');
-        const mx = inner.x + m.pos * inner.w;
-        const y1 = inner.y + range.first * inner.h;
-        const y2 = inner.y + range.last * inner.h;
+        const mx = g.x + m.pos * g.fw;
+        const topJoin = state.horizontalMullions.find(v => v.id === m.topId);
+        const bottomJoin = state.horizontalMullions.find(v => v.id === m.bottomId);
+        const y1 = topJoin
+          ? g.y + topJoin.pos * g.fh + mullionWidth / 2
+          : inner.y + range.first * inner.h;
+        const y2 = bottomJoin
+          ? g.y + bottomJoin.pos * g.fh - mullionWidth / 2
+          : inner.y + range.last * inner.h;
         if (y2 <= y1) return;
         const leftEdge = mx - mullionWidth / 2;
         const rightEdge = mx + mullionWidth / 2;
@@ -2164,7 +2193,7 @@
         state.horizontalMullions.forEach(hm => {
           const hr = getMullionRange(hm, 'horizontal');
           if (m.pos < hr.first - 1e-6 || m.pos > hr.last + 1e-6) return;
-          const cy = inner.y + hm.pos * inner.h;
+          const cy = g.y + hm.pos * g.fh;
           const half = mullionWidth / 2;
           const a = Math.max(y1, cy - half), b = Math.min(y2, cy + half);
           if (b > a) cuts.push(a, b);
@@ -2177,7 +2206,7 @@
           const mid = (a + b) / 2;
           const covered = state.horizontalMullions.some(hm => {
             const hr = getMullionRange(hm, 'horizontal');
-            const cy = inner.y + hm.pos * inner.h;
+            const cy = g.y + hm.pos * g.fh;
             return m.pos >= hr.first - 1e-6 && m.pos <= hr.last + 1e-6 && Math.abs(mid - cy) < mullionWidth / 2;
           });
           if (!covered) intervals.push([a, b]);
@@ -2198,9 +2227,15 @@
       // نوارهای کنار مولین افقی نیز در محل عبور مولین‌های عمودی فارسی‌بُر می‌شوند.
       state.horizontalMullions.forEach(m => {
         const range = getMullionRange(m, 'horizontal');
-        const my = inner.y + m.pos * inner.h;
-        const x1 = inner.x + range.first * inner.w;
-        const x2 = inner.x + range.last * inner.w;
+        const my = g.y + m.pos * g.fh;
+        const leftJoin = state.mullions.find(v => v.id === m.leftId);
+        const rightJoin = state.mullions.find(v => v.id === m.rightId);
+        const x1 = leftJoin
+          ? g.x + leftJoin.pos * g.fw + mullionWidth / 2
+          : inner.x + range.first * inner.w;
+        const x2 = rightJoin
+          ? g.x + rightJoin.pos * g.fw - mullionWidth / 2
+          : inner.x + range.last * inner.w;
         if (x2 <= x1) return;
         const topEdge = my - mullionWidth / 2;
         const bottomEdge = my + mullionWidth / 2;
@@ -2208,7 +2243,7 @@
         state.mullions.forEach(vm => {
           const vr = getMullionRange(vm, 'vertical');
           if (m.pos < vr.first - 1e-6 || m.pos > vr.last + 1e-6) return;
-          const cx = inner.x + vm.pos * inner.w;
+          const cx = g.x + vm.pos * g.fw;
           const half = mullionWidth / 2;
           const a = Math.max(x1, cx - half), b = Math.min(x2, cx + half);
           if (b > a) cuts.push(a, b);
@@ -2220,7 +2255,7 @@
           const mid = (a + b) / 2;
           const covered = state.mullions.some(vm => {
             const vr = getMullionRange(vm, 'vertical');
-            const cx = inner.x + vm.pos * inner.w;
+            const cx = g.x + vm.pos * g.fw;
             return m.pos >= vr.first - 1e-6 && m.pos <= vr.last + 1e-6 && Math.abs(mid - cx) < mullionWidth / 2;
           });
           if (covered) continue;
@@ -3070,6 +3105,25 @@
     }
     ctx.restore();
   }
+  function distributeRoundedDimensions(bounds, total) {
+    const values = bounds.slice(0, -1).map((start, i) =>
+      Math.floor(Math.max(0, Number(total) * (bounds[i + 1] - start)))
+    );
+    let remainder = Math.round(Number(total)) - values.reduce((sum, value) => sum + value, 0);
+    const middle = Math.floor((values.length - 1) / 2);
+    const order = [];
+    for (let distance = 0; order.length < values.length; distance++) {
+      const left = middle - distance;
+      const right = middle + 1 + distance;
+      if (left >= 0 && !order.includes(left)) order.push(left);
+      if (right < values.length && !order.includes(right)) order.push(right);
+    }
+    for (let i = 0; i < remainder && i < order.length; i++) {
+      values[order[i]]++;
+    }
+    return values;
+  }
+
   function drawDimensions(g) {
     const { x, y, fw, fh, t } = g;
     const side = g.side;
@@ -3187,12 +3241,12 @@
       .filter((v, i, arr) => i === 0 || Math.abs(v - arr[i - 1]) > 0.002);
     if (verticalBounds.length > 2) {
       const columnY = side?.direction === 'bottom' ? y - (isMobile ? 22 : 30) : y + fh + (isMobile ? 22 : 30);
+      const columnValues = distributeRoundedDimensions(verticalBounds, state.width);
       verticalBounds.slice(0, -1).forEach((b, i) => {
         const r = verticalBounds[i + 1];
         const sx = x + b * fw;
         const ex = x + r * fw;
-        const value = Math.round(state.width * (r - b));
-        drawWidth(sx, ex, columnY, value, 'column', i);
+        drawWidth(sx, ex, columnY, columnValues[i], 'column', i);
       });
     }
     // اندازه ردیف‌ها: مولین‌های فریم اصلی و لنگه روی یک خط اندازه‌گیری مشترک
@@ -3206,12 +3260,12 @@
       .filter((v, i, arr) => i === 0 || Math.abs(v - arr[i - 1]) > 0.002);
     if (horizontalBounds.length > 2) {
       const rowX = x - (isMobile ? 22 : (side?.direction === 'bottom' ? 15 : 30));
+      const rowValues = distributeRoundedDimensions(horizontalBounds, state.height);
       horizontalBounds.slice(0, -1).forEach((b, i) => {
         const next = horizontalBounds[i + 1];
         const sy = y + b * fh;
         const ey = y + next * fh;
-        const value = Math.round(state.height * (next - b));
-        drawHeight(sy, ey, rowX, value, 'row', i);
+        drawHeight(sy, ey, rowX, rowValues[i], 'row', i);
       });
     }
     ctx.restore();
@@ -3425,7 +3479,7 @@
     }
     for (let i = state.mullions.length - 1; i >= 0; i--) {
       const m = state.mullions[i];
-      const mx = inner.x + m.pos * inner.w;
+      const mx = g.x + m.pos * g.fw;
       const range = getMullionRange(m, 'vertical');
       if (
         Math.abs(p.x - mx) < Math.max(12, state.mullionWidth * g.scale) &&
@@ -3435,7 +3489,7 @@
     }
     for (let i = state.horizontalMullions.length - 1; i >= 0; i--) {
       const m = state.horizontalMullions[i];
-      const my = inner.y + m.pos * inner.h;
+      const my = g.y + m.pos * g.fh;
       const range = getMullionRange(m, 'horizontal');
       if (
         Math.abs(p.y - my) < 12 &&
@@ -3452,10 +3506,10 @@
       const bm = state.horizontalMullions.find(m => m.id === panel.bottomId);
       const mw = Math.max(3, state.mullionWidth * (g.scale || 1));
       const gb = Math.max(1, state.glassBorder * (g.scale || 1));
-      const left = inner.x + (lm?.pos || 0) * inner.w + (lm ? mw / 2 : 0) + gb;
-      const right = inner.x + (rm?.pos ?? 1) * inner.w - (rm ? mw / 2 : 0) - gb;
-      const top = inner.y + (tm?.pos || 0) * inner.h + (tm ? mw / 2 : 0) + gb;
-      const bottom = inner.y + (bm?.pos ?? 1) * inner.h - (bm ? mw / 2 : 0) - gb;
+      const left = (lm ? g.x + lm.pos * g.fw + mw / 2 : inner.x) + gb;
+      const right = (rm ? g.x + rm.pos * g.fw - mw / 2 : inner.x + inner.w) - gb;
+      const top = (tm ? g.y + tm.pos * g.fh + mw / 2 : inner.y) + gb;
+      const bottom = (bm ? g.y + bm.pos * g.fh - mw / 2 : inner.y + inner.h) - gb;
       if (p.x >= left && p.x <= right && p.y >= top && p.y <= bottom) {
         return { type: 'panel', index: i };
       }
@@ -4420,7 +4474,8 @@
       const bounds = getMullionMoveBounds(
         state.mullions, item, 'vertical', 200, state.horizontalMullions
       );
-      const rawPos = (p.x - (g.x + g.t)) / Math.max(1, g.fw - 2 * g.t);
+      // موقعیت ذخیره‌شده باید با مختصات بیرونی خط اندازه یکی باشد.
+      const rawPos = (p.x - g.x) / Math.max(1, g.fw);
       const snappedPos = roundDimensionToFive(rawPos * state.width) / Math.max(1, state.width);
       state.drag.previewPos = Math.max(bounds.lower, Math.min(bounds.upper, snappedPos));
       state.previewMullion = p;
@@ -4429,7 +4484,8 @@
       const bounds = getMullionMoveBounds(
         state.horizontalMullions, item, 'horizontal', 200, state.mullions
       );
-      const rawPos = (p.y - (g.y + g.t)) / Math.max(1, g.fh - 2 * g.t);
+      // موقعیت ذخیره‌شده باید با مختصات بیرونی خط اندازه یکی باشد.
+      const rawPos = (p.y - g.y) / Math.max(1, g.fh);
       const snappedPos = roundDimensionToFive(rawPos * state.height) / Math.max(1, state.height);
       state.drag.previewPos = Math.max(bounds.lower, Math.min(bounds.upper, snappedPos));
       state.previewMullion = p;
@@ -5218,6 +5274,7 @@
     const modal = document.getElementById('myModal');
     const closeButton = modal?.querySelector('.wd-3d-close-btn');
     const themeButton = document.getElementById('wd3DThemeToggle');
+    const floorButton = document.getElementById('wd3DFloorToggle');
     if (!openButton || !modal || !closeButton) {
       console.error('دکمه یا مدال سه‌بعدی پیدا نشد.');
       return;
@@ -5287,8 +5344,8 @@
           [x + t, y + h - t]
         ]);
       };
-      const addMiterLines = (parent, x, y, w, h, inset, id = 'vmullian') => {
-        const thick = Math.max(1.5, Math.min(3, mullionWidth * 0.06));
+      const addMiterLines = (parent, x, y, w, h, inset, id = 'frameMiterLine', color = '#9ca3af') => {
+        const thick = 1.7;
         const addLine = (x1, y1, x2, y2) => {
           const dx = x2 - x1, dy = y2 - y1;
           const len = Math.hypot(dx, dy) || 1;
@@ -5296,7 +5353,8 @@
           const path = document.createElementNS(NS, 'path');
           path.setAttribute('id', id);
           path.setAttribute('d', `M ${x1 + ox} ${y1 + oy} L ${x2 + ox} ${y2 + oy} L ${x2 - ox} ${y2 - oy} L ${x1 - ox} ${y1 - oy} Z`);
-          path.setAttribute('fill', '#ffffff');
+          path.setAttribute('fill', color);
+          path.setAttribute('stroke', 'none');
           parent.appendChild(path);
         };
         addLine(x, y, x + inset, y + inset);
@@ -5304,8 +5362,9 @@
         addLine(x, y + h, x + inset, y + h - inset);
         addLine(x + w, y + h, x + w - inset, y + h - inset);
       };
-      // فریم اصلی و فضای داخلی
+      // فریم اصلی و چهار خط فارسی‌بُر ۴۵ درجه
       addFrameRing(svg, 'mainFrame', 0, 0, width, height, frame);
+      addMiterLines(svg, 0, 0, width, height, frame, 'frameMiterLine', '#c3c9d1');
       const inner = { x: frame, y: frame, w: Math.max(1, width - 2 * frame), h: Math.max(1, height - 2 * frame) };
       const vertical = [...(state.mullions || [])].sort((a, b) => a.pos - b.pos);
       const horizontal = [...(state.horizontalMullions || [])].sort((a, b) => a.pos - b.pos);
@@ -5506,8 +5565,9 @@
         svg.appendChild(group);
         const inset = Math.min(sashFrame, ow * 0.22, oh * 0.22);
         const frameId = isDoor ? 'doorFrame' : 'windowFrame';
-        // فریم اصلی لنگه
+        // فریم لنگه و چهار خط فارسی‌بُر ۴۵ درجه
         addFrameRing(group, frameId, x, y, ow, oh, inset);
+        addMiterLines(group, x, y, ow, oh, inset, 'frameMiterLine', '#c3c9d1');
         // شیشه بدون نوار اضافی؛ فریم اصلی لنگه حفظ می‌شود.
         addRect(
           group,
@@ -5524,11 +5584,49 @@
         const hx = direction === 'left' ? x + ow - inset / 2 : direction === 'right' ? x + inset / 2 : x + ow / 2;
         const hy = direction === 'top' ? y + oh - inset / 2 : direction === 'bottom' ? y + inset / 2 : y + oh / 2;
         addRect(group, 'handle', hx - handleW / 2, hy - handleH / 2, handleW, handleH, '#aeb7c2');
-        // دو لولای ساده در لبه لولا
-        const hingeX = direction === 'left' ? x + inset / 2 : direction === 'right' ? x + ow - inset / 2 : x + ow / 2;
-        const hingeY1 = y + oh * 0.18, hingeY2 = y + oh * 0.82;
-        addRect(group, 'hinge', hingeX - 5, hingeY1 - 12, 10, 24, '#858d98');
-        addRect(group, 'hinge', hingeX - 5, hingeY2 - 12, 10, 24, '#858d98');
+        // هر محل لولا از دو استوانه جدا با سرهای نیم‌گرد تشکیل می‌شود؛ فاصله‌ی کمی بین آن‌ها حفظ می‌شود.
+        const hingeDiameter = 18;
+        if (direction === 'left' || direction === 'right') {
+          const hingeY1 = y + oh * 0.14;
+          const hingeY2 = y + oh * 0.86;
+          const hingeX = direction === 'left' ? x - hingeDiameter : x + ow;
+          const hingeLength = 42;
+          const hingeGap = -10;
+          const halfSpan = (hingeLength + hingeGap) / 2;
+
+          // لولای بالایی: یک استوانه در بالا و یک استوانه در پایین با فاصله‌ی کم.
+          [hingeY1 - halfSpan, hingeY1 + halfSpan].forEach((centerY) => {
+            addRect(
+              group,
+              'hinge',
+              hingeX,
+              centerY - hingeLength / 2,
+              hingeDiameter,
+              hingeLength,
+              '#aeb7c2'
+            );
+          });
+
+          // لولای پایینی: همان دو استوانه‌ی جدا با فاصله‌ی کم.
+          [hingeY2 - halfSpan, hingeY2 + halfSpan].forEach((centerY) => {
+            addRect(
+              group,
+              'hinge',
+              hingeX,
+              centerY - hingeLength / 2,
+              hingeDiameter,
+              hingeLength,
+              '#aeb7c2'
+            );
+          });
+        } else {
+          const hingeX1 = x + ow * 0.18;
+          const hingeX2 = x + ow * 0.82;
+          const hingeY = direction === 'top' ? y - hingeDiameter : y + oh;
+          const hingeLength = 84;
+          addRect(group, 'hinge', hingeX1 - hingeLength / 2, hingeY, hingeLength, hingeDiameter, '#aeb7c2');
+          addRect(group, 'hinge', hingeX2 - hingeLength / 2, hingeY, hingeLength, hingeDiameter, '#aeb7c2');
+        }
       });
       return new XMLSerializer().serializeToString(svg);
     }
@@ -5558,7 +5656,6 @@
 
     function apply3DTheme(dark) {
       is3DDark = !!dark;
-      modal.classList.toggle('wd-3d-dark', is3DDark);
       if (themeButton) {
         const icon = themeButton.querySelector('i');
         if (icon) icon.className = is3DDark ? 'ti ti-sun' : 'ti ti-moon';
@@ -5576,6 +5673,20 @@
       try {
         localStorage.setItem('3d-view-theme', is3DDark ? 'dark' : 'light');
       } catch (error) {}
+    });
+
+    let current3DFloor = 0;
+    const floorButtonLabels = [
+      'کف شطرنجی اصلی',
+      'کف شطرنجی دوم با سایه',
+      'کف شطرنجی سوم با سایه'
+    ];
+    floorButton?.addEventListener('click', () => {
+      current3DFloor = (current3DFloor + 1) % floorButtonLabels.length;
+      window.set3DFloorStyle?.(current3DFloor);
+      const label = `${floorButtonLabels[current3DFloor]} (${current3DFloor + 1} از ۳)`;
+      floorButton.title = label;
+      floorButton.setAttribute('aria-label', label);
     });
 
     function open3DModal() {

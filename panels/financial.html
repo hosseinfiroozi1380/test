@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت مالی | عایق فیروز</title>
+    <link rel="stylesheet" href="../css/dashboard.css">
+</head>
+
+<body class="dashboard-body panel-page">
+    <script>
+        if (localStorage.getItem("dashboard-theme") === "dark") {
+            document.body.classList.add("dark-theme");
+        }
+    </script>
+
+    <main class="panel-container">
+        <section class="panel-title">
+            <div class="panel-title-text">
+                <h2>مدیریت مالی و سود دهی</h2>
+                <p>مدیریت و بررسی اطلاعات</p>
+            </div>
+
+            <a class="panel-back" href="../dashboard.html"
+                aria-label="بازگشت به داشبورد" title="بازگشت به داشبورد">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M19 12H5M12 19l-7-7 7-7" />
+                </svg>
+            </a>
+        </section>
+
+        <div class="panel-toolbar">
+            <input class="panel-field search" id="search"
+                placeholder="جستجو در اطلاعات..." aria-label="جستجو">
+        </div>
+
+        <div>آمار و عملکرد مالی آگاه</div>
+
+        <section class="panel-kpis">
+            <div class="panel-kpi">
+                <span>فروش ناخالص کل</span>
+                <strong id="kpi0">۰</strong>
+            </div>
+            <div class="panel-kpi">
+                <span>سود خالص درگاه</span>
+                <strong id="kpi1">۰</strong>
+            </div>
+            <div class="panel-kpi">
+                <span>مطالبات معوقه مشتریان</span>
+                <strong id="kpi2">۰</strong>
+            </div>
+        </section>
+
+        <div class="panel-section-head">
+            <div>
+                <h3>لیست پروژه ها و حسابرسی</h3>
+            </div>
+
+            <button class="panel-btn primary" id="addBtn" type="button">همه</button>
+            <button class="panel-btn primary" type="button">تسویه شده</button>
+            <button class="panel-btn primary" type="button">دارای بدهی</button>
+        </div>
+
+        <section class="panel-card">
+            <div class="panel-table-wrap">
+                <table class="panel-table">
+                    <thead>
+                        <tr>
+                            <th>شرح تراکنش</th>
+                            <th>نوع</th>
+                            <th>مبلغ</th>
+                            <th>تاریخ</th>
+                            <th>پروژه / مشتری</th>
+                            <th>توضیحات</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="./panel.js"></script>
+</body>
+
+</html>

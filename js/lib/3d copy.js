@@ -49,10 +49,9 @@ function initMaterials() {
     metalness: 0.7,
   });
   handleMat = new THREE.MeshStandardMaterial({
-    // Satin grey hardware, consistent on both handle plates.
-    color: 0x9ca3af,
-    roughness: 0.28,
-    metalness: 0.42,
+    color: 0xeef4ff,
+    roughness: 0.2,
+    metalness: 0.45,
   });
   hingeMat = new THREE.MeshStandardMaterial({
     color: 0xd0dce8,
@@ -124,12 +123,12 @@ function setupLights() {
   const ambientLight = new THREE.HemisphereLight(
     0xffffff,
     0xdce6f2,
-    1.8
+    1.35
   );
   scene.add(ambientLight);
   const mainLight = new THREE.DirectionalLight(
     0xffffff,
-    2.2
+    2.0
   );
   mainLight.position.set(
     1000,
@@ -140,7 +139,7 @@ function setupLights() {
   scene.add(mainLight);
   const fillLight = new THREE.DirectionalLight(
     0xffffff,
-    1.0
+    0.7
   );
   fillLight.position.set(
     -1000,
@@ -150,7 +149,7 @@ function setupLights() {
   scene.add(fillLight);
   const backLight = new THREE.DirectionalLight(
     0xffffff,
-    0.8
+    0.55
   );
   backLight.position.set(
     0,
@@ -160,7 +159,7 @@ function setupLights() {
   scene.add(backLight);
   movingLight = new THREE.PointLight(
     0xffffff,
-    0.45
+    0.25
   );
   movingLight.position.set(
     500,
@@ -169,6 +168,42 @@ function setupLights() {
   );
   scene.add(movingLight);
 }
+function createFloorGrid(position = null) {
+  if (!scene) return;
+
+  if (floorGrid) {
+    scene.remove(floorGrid);
+    floorGrid.geometry?.dispose();
+    const oldMaterials = Array.isArray(floorGrid.material)
+      ? floorGrid.material
+      : [floorGrid.material];
+    oldMaterials.forEach(material => material?.dispose());
+  }
+
+  // رنگ‌های کف در هر دو حالت خاکستری می‌مانند؛ در حالت تاریک فقط ملایم‌ترند.
+  const colors = is3DDarkTheme
+    ? [0xb0b6c0, 0x89919d]
+    : [0xb8c0cc, 0xd3d8e0];
+
+  floorGrid = new THREE.GridHelper(5000, 50, colors[0], colors[1]);
+  floorGrid.position.copy(position || new THREE.Vector3(0, -1, 0));
+  floorGrid.renderOrder = 1;
+  floorGrid.visible = true;
+
+  const floorMaterials = Array.isArray(floorGrid.material)
+    ? floorGrid.material
+    : [floorGrid.material];
+
+  floorMaterials.forEach(material => {
+    material.transparent = true;
+    material.opacity = is3DDarkTheme ? 0.24 : 0.58;
+    material.depthWrite = false;
+    material.needsUpdate = true;
+  });
+
+  scene.add(floorGrid);
+}
+
 export function init3D(containerId = "3d") {
   container = document.getElementById(containerId);
   if (!container) {
@@ -185,7 +220,7 @@ export function init3D(containerId = "3d") {
   const width = Math.max(container.clientWidth, 300);
   const height = Math.max(container.clientHeight, 300);
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xf8fafc);
+  scene.background = new THREE.Color(is3DDarkTheme ? 0x151c29 : 0xf8fafc);
   camera = new THREE.PerspectiveCamera(
     35,
     width / height,
@@ -204,7 +239,7 @@ export function init3D(containerId = "3d") {
     logarithmicDepthBuffer: true,
   });
   renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio, 1.25)
+    Math.min(window.devicePixelRatio || 1, 2)
   );
   renderer.setSize(
     width,
@@ -234,16 +269,7 @@ export function init3D(containerId = "3d") {
   controls.maxDistance = 100000;
   controls.target.set(0, 0, 0);
   setupLights();
-  floorGrid = new THREE.GridHelper(
-    5000,
-    50,
-    0xb8bec6,
-    0xd1d5db
-  );
-  floorGrid.position.y = -1;
-  floorGrid.material.transparent = true;
-  floorGrid.material.opacity = 0.45;
-  scene.add(floorGrid);
+  createFloorGrid(new THREE.Vector3(0, -1, 0));
   window.addEventListener(
     "resize",
     resize3D
@@ -251,6 +277,26 @@ export function init3D(containerId = "3d") {
   startAnimation();
   return true;
 }
+let is3DDarkTheme = false;
+
+export function set3DTheme(dark) {
+  is3DDarkTheme = !!dark;
+
+  if (scene) {
+    scene.background = new THREE.Color(
+      is3DDarkTheme ? 0x151c29 : 0xf8fafc
+    );
+  }
+
+  if (floorGrid && scene) {
+    // فقط رنگ و شدت خطوط عوض می‌شود؛ جای کف شطرنجی کاملاً ثابت می‌ماند.
+    createFloorGrid(floorGrid.position.clone());
+  }
+
+  if (renderer) renderer.render(scene, camera);
+  return is3DDarkTheme;
+}
+
 export function resize3D() {
   if (!container || !camera || !renderer) {
     return;
@@ -270,6 +316,9 @@ export function resize3D() {
     height,
     false
   );
+  if (floorGrid) {
+    floorGrid.visible = true;
+  }
 }
 function startAnimation() {
   if (animationId) {
@@ -328,6 +377,9 @@ function clearPreviousModel() {
 }
 function getPathType(id) {
   const value = String(id || "").toLowerCase();
+  if (typeof APP_OPENING_ID_SET !== "undefined" && APP_OPENING_ID_SET.has(value)) {
+    return "opening";
+  }
   if (value.includes("flat")) {
     return "glass";
   }
@@ -335,11 +387,11 @@ function getPathType(id) {
     value === "mainframe" ||
     value === "windowframe" ||
     value === "doorframe" ||
+    value.includes("mullian") ||
     value.includes("coupling")
   ) {
     return "frame";
   }
-  if (value.includes("mullian")) return "mullion";
   if (
     value === "handle" ||
     value === "handlehand" ||
@@ -353,54 +405,62 @@ function getPathType(id) {
   if (value === "panelitem") {
     return "panel";
   }
+  if (value === "panelmullionline") {
+    return "panelLine";
+  }
   return "other";
 }
+// شناسه‌های بازشو مطابق دکمه‌های واقعی app.js هستند.
+// جهت چپ/راست عمداً با نام‌های قدیمی مدل سه‌بعدی تطبیق داده شده است؛
+// چون در مدل SVG، نام قدیمی right متناظر با دکمه چپ‌بازشو است.
+const APP_OPENING_IDS = {
+  leftOpenBtn: "window_simple_right",
+  rightOpenBtn: "window_simple_left",
+  topOpenBtn: "window_simple_top",
+  bottomOpenBtn: "window_simple_bottom",
+  dualRightBtn: "window_dual_right",
+  dualLeftBtn: "window_dual_left",
+  dualSimpleBtn: "window_simple",
+  radialLeftBtn: "window_radial_right",
+  radialRightBtn: "window_radial_left",
+  radialTopBtn: "window_radial_top",
+  radialBottomBtn: "window_radial_bottom",
+  volkswagenRightBtn: "window_volkswagen_right",
+  volkswagenLeftBtn: "window_volkswagen_left",
+  frenchSimpleLeftBtn: "window_french_simple_right",
+  frenchSimpleRightBtn: "window_french_simple_left",
+  frenchDualLeftBtn: "window_french_dual_right",
+  frenchDualRightBtn: "window_french_dual_left",
+  doorSingleLeftBtn: "door_simple_right",
+  doorSingleRightBtn: "door_simple_left",
+  doorDualLeftBtn: "door_dual_right",
+  doorDualRightBtn: "door_dual_left",
+  frenchDoorSingleLeftBtn: "door_french_simple_right",
+  frenchDoorSingleRightBtn: "door_french_simple_left",
+  frenchDoorDualLeftBtn: "door_french_dual_right",
+  frenchDoorDualRightBtn: "door_french_dual_left"
+};
+const APP_OPENING_ID_SET = new Set(
+  Object.keys(APP_OPENING_IDS).map(id => id.toLowerCase())
+);
+
 function getOpeningInfo(path) {
-  let node =
-    path.userData?.node || null;
+  let node = path.userData?.node || null;
   while (node) {
-    const id =
-      String(node.id || "").toLowerCase();
-    if (
-      id === "window_simple_right_nohandle" ||
-      id === "window_simple_left_nohandle" ||
-      id === "window_simple_right" ||
-      id === "window_simple_left" ||
-      id === "window_simple_top" ||
-      id === "window_simple_bottom" ||
-      id === "window_dual_right" ||
-      id === "window_dual_left" ||
-      id === "window_simple" ||
-      id === "window_radial_right" ||
-      id === "window_radial_left" ||
-      id === "window_radial_top" ||
-      id === "window_radial_bottom" ||
-      id === "window_volkswagen_right" ||
-      id === "window_volkswagen_left" ||
-      id === "window_french_simple_left" ||
-      id === "window_french_simple_right" ||
-      id === "window_french_dual_left" ||
-      id === "window_french_dual_right" ||
-      id === "door_simple_right_nohandle" ||
-      id === "door_simple_left_nohandle" ||
-      id === "door_simple_right" ||
-      id === "door_simple_left" ||
-      id === "door_dual_right" ||
-      id === "door_dual_left" ||
-      id === "door_french_simple_left" ||
-      id === "door_french_simple_right" ||
-      id === "door_french_dual_left" ||
-      id === "door_french_dual_right"
-    ) {
-      return {
-        type: id,
-        node: node
-      };
+    const id = String(node.id || "").trim();
+    const normalizedId = id.toLowerCase();
+    const appId = Object.keys(APP_OPENING_IDS).find(
+      key => key.toLowerCase() === normalizedId
+    );
+    const semanticType = appId ? APP_OPENING_IDS[appId] : null;
+    if (semanticType) {
+      return { type: semanticType, node };
     }
     node = node.parentNode;
   }
   return null;
 }
+
 function setupOpeningPivot(
   mainGroup,
   sashGroup
@@ -772,6 +832,7 @@ async function build3DFromSVG(
     );
     const group = new THREE.Group();
     const openingGroups = new Map();
+    const mullianMeshes = [];
     initMaterials();
     refreshMaterials();
     for (const path of svgData.paths) {
@@ -782,12 +843,9 @@ async function build3DFromSVG(
       console.log("3D SVG PATH:", origId);
       const type = getPathType(origId);
       const openingInfo = getOpeningInfo(path);
-      const isMullian = type === "mullion";
-      // Hardware is rebuilt as separate 3D components below to avoid
-      // inheriting inaccurate 2D placeholder positions.
-      const pathKey = String(origId).toLowerCase();
-      if (pathKey === "handlehand" || pathKey.includes("hinge")) continue;
-      if (type === "other") {
+      const isMullian =
+        String(origId).toLowerCase() === "vmullian";
+      if (type === "other" && !isMullian) {
         continue;
       }
       let svgColor = null;
@@ -813,32 +871,40 @@ async function build3DFromSVG(
       let zOffset = 0;
       if (type === "glass") {
         material = new THREE.MeshStandardMaterial({
-          color: svgColor || currentGlassColor,
+          color: svgColor && svgColor !== 0x000000
+            ? svgColor
+            : currentGlassColor,
           roughness: 0.12,
           metalness: 0.02,
           transparent: true,
           opacity: 0.35,
+          depthWrite: false,
           side: THREE.DoubleSide
         });
         depth = 10;
         zOffset = 10;
-      }
-      else if (type === "mullion") {
-        material = pvcWhiteMat;
-        depth = 60;
-        zOffset = 0;
       }
       else if (type === "frame") {
         if (svgColor) {
           material =
             new THREE.MeshStandardMaterial({
               color: svgColor,
-              roughness: 0.28,
-              metalness: 0.12,
+              roughness: 0.36,
+              metalness: 0.08,
             });
         }
         depth = 60;
-        zOffset = 0;
+
+        // اختلاف عمق بسیار کم باعث می‌شود فریم‌های روی‌هم
+        // در نمای سه‌بعدی مرز مشخصی داشته باشند.
+        const frameId = String(origId).toLowerCase();
+        if (frameId === "windowframe") {
+          zOffset = 8;
+        } else if (frameId === "doorframe") {
+          zOffset = 12;
+        } else {
+          zOffset = 0;
+        }
       }
       else if (type === "handle") {
         material = handleMat;
@@ -853,26 +919,48 @@ async function build3DFromSVG(
       else if (isMullian) {
         material = pvcWhiteMat;
         depth = 60;
-        zOffset = 0;
+        zOffset = 4;
       }
       else if (type === "panel") {
-        if (svgColor) {
-          material = new THREE.MeshStandardMaterial({
-            color: svgColor,
-            roughness: 0.28,
-            metalness: 0.12,
-          });
-        }
-        depth = 28;
-        zOffset = 10;
+        material = new THREE.MeshStandardMaterial({
+          color: svgColor || 0xf8fafc,
+          roughness: 0.28,
+          metalness: 0.12,
+          side: THREE.DoubleSide,
+        });
+        depth = 32;
+        zOffset = 16;
       }
       const shapes =
         SVGLoader.createShapes(path);
+      // خطوط پنل به‌صورت سطح تخت روی جلوی پنل رسم می‌شوند؛ اکسترود ندارند.
+      if (type === "panelLine") {
+        const panelLineMaterial = new THREE.MeshBasicMaterial({
+          color: 0x9ca3af,
+          transparent: true,
+          opacity: 0.32,
+          depthTest: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        });
+        for (const shape of shapes) {
+          const lineGeometry = new THREE.ShapeGeometry(shape);
+          const lineMesh = new THREE.Mesh(lineGeometry, panelLineMaterial);
+          lineMesh.position.z = 24.25;
+          lineMesh.renderOrder = 12;
+          lineMesh.userData.svgId = origId;
+          group.add(lineMesh);
+        }
+        continue;
+      }
       for (const shape of shapes) {
         const extrudeSettings = {
           steps: 1,
           depth: depth,
-          bevelEnabled: false,
+          bevelEnabled: type === "frame",
+          bevelSegments: 3,
+          bevelSize: 1.4,
+          bevelThickness: 1.2
         };
         const geometry =
           new THREE.ExtrudeGeometry(
@@ -894,26 +982,9 @@ async function build3DFromSVG(
         mesh.receiveShadow = false;
         mesh.position.z =
           zOffset;
-        // Slightly extend glazing toward the profile rebate so the visible
-        // glass edge meets the frame/mullion instead of showing a hairline gap.
         if (type === "glass") {
-          // Extend every pane to the actual frame/mullion rebate edge.
-          // The SVG intentionally leaves a glazing bead inset; in 3D the
-          // visible glass must meet the surrounding profiles without gaps.
-          mesh.geometry.computeBoundingBox();
-          const glassBounds = mesh.geometry.boundingBox;
-          const glassWidth = Math.max(1, glassBounds.max.x - glassBounds.min.x);
-          const glassHeight = Math.max(1, glassBounds.max.y - glassBounds.min.y);
-          const glassCenterX = (glassBounds.min.x + glassBounds.max.x) / 2;
-          const glassCenterY = (glassBounds.min.y + glassBounds.max.y) / 2;
-          const edgeOverlap = 18; // mm; slightly overlaps the frame and mullion edges.
-          mesh.geometry.translate(-glassCenterX, -glassCenterY, 0);
-          mesh.geometry.scale(
-            (glassWidth + edgeOverlap * 2) / glassWidth,
-            (glassHeight + edgeOverlap * 2) / glassHeight,
-            1
-          );
-          mesh.geometry.translate(glassCenterX, glassCenterY, 0);
+          // شیشه بعد از کف رسم شود، اما عمق را مسدود نکند.
+          mesh.renderOrder = 2;
         }
         if (
           type === "handle" &&
@@ -924,27 +995,11 @@ async function build3DFromSVG(
         }
         mesh.userData.svgId =
           origId;
-        if (type === "panel") {
-          const panelEdgeGeometry = new THREE.EdgesGeometry(
-            geometry,
-            1
-          );
-          const panelEdgeMaterial =
-            new THREE.LineBasicMaterial({
-              color: 0x9ca3af,
-              transparent: true,
-              opacity: 0.30,
-              depthTest: true,
-              depthWrite: false
-            });
-          const panelEdgeLines =
-            new THREE.LineSegments(
-              panelEdgeGeometry,
-              panelEdgeMaterial
-            );
-          panelEdgeLines.renderOrder = 20;
-          panelEdgeLines.position.z = 0.5;
-          mesh.add(panelEdgeLines);
+        if (isMullian) {
+          mullianMeshes.push({
+            mesh,
+            sourceNode: path.userData?.node
+          });
         }
         if (type === "frame") {
           const pathId =
@@ -956,7 +1011,7 @@ async function build3DFromSVG(
           const edgeGeometry =
             new THREE.EdgesGeometry(
               geometry,
-              25
+              35
             );
           const positions =
             edgeGeometry.attributes.position.array;
@@ -1037,9 +1092,9 @@ async function build3DFromSVG(
             );
             const edgeMaterial =
               new THREE.LineBasicMaterial({
-                color: 0x9ca3af,
+                color: 0x64748b,
                 transparent: true,
-                opacity: 0.32,
+                opacity: 0.52,
                 depthTest: true,
                 depthWrite: false
               });
@@ -1083,87 +1138,50 @@ async function build3DFromSVG(
         }
       }
     }
-    // Mullions belong to the fixed frame, never to a movable sash.
-    // They remain direct children of the root group.
-    // Build dedicated hardware from each sash's actual 3D bounds.
-    const addHardwareBox = (parent, name, x, y, z, w, h, d, material) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
-      mesh.name = name;
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      parent.add(mesh);
-      return mesh;
-    };
-    const addHingeSet = (sash, x, y, z, sign, label) => {
-      // Each hinge is one compact upper/lower assembly: both leaves meet
-      // the barrel instead of floating apart on either side of it.
-      const leafW = 22, leafH = 46, leafD = 6;
-      const leafOffset = sign * 10.5;
-      const hingeZ = z + 3;
-      addHardwareBox(
-        sash, label + "-leaf-sash",
-        x - leafOffset, y, hingeZ,
-        leafW, leafH, leafD, hingeMat
-      );
-      addHardwareBox(
-        group, label + "-leaf-frame",
-        x + leafOffset, y, hingeZ,
-        leafW, leafH, leafD, hingeMat
-      );
-      const barrel = new THREE.Mesh(
-        new THREE.CylinderGeometry(4.5, 4.5, leafH * 0.96, 16), hingeMat
-      );
-      barrel.name = label + "-barrel";
-      barrel.position.set(x, y, hingeZ + 1);
-      group.add(barrel);
-    };
-    for (const [node, sashGroup] of openingGroups) {
-      const openingType = String(node.id || "").toLowerCase();
-      const bounds = new THREE.Box3().setFromObject(sashGroup);
-      if (bounds.isEmpty()) continue;
-      const min = bounds.min, max = bounds.max;
-      const width = max.x - min.x, height = max.y - min.y;
-      if (!(width > 0 && height > 0)) continue;
-      const isRight = openingType.includes("right");
-      const hingeX = isRight ? max.x - 7 : min.x + 7;
-      // Keep the handle close to the latch-side corner of the sash.
-      const handleX = isRight ? min.x + 16 : max.x - 16;
-      // Hardware starts directly on the sash's front face; no floating offset.
-      const frontZ = max.z + 0.5;
-      addHingeSet(sashGroup, hingeX, min.y + height * 0.18, frontZ, isRight ? -1 : 1, "hinge-upper");
-      addHingeSet(sashGroup, hingeX, min.y + height * 0.82, frontZ, isRight ? -1 : 1, "hinge-lower");
-
-      const handleY = min.y + height * 0.50;
-      const baseDepth = 9;
-      const baseHeight = 136;
-      const baseWidth = 38;
-      const baseCenterZ = frontZ + baseDepth / 2;
-      // Wider/taller grey base plate sits flush against the sash.
-      addHardwareBox(
-        sashGroup, "handle-base-plate",
-        handleX, handleY, baseCenterZ,
-        baseWidth, baseHeight, baseDepth, handleMat
-      );
-
-      // Taller front grip is flush with the base plate and remains satin grey.
-      const gripDepth = 8;
-      const gripHeight = 104;
-      const gripWidth = 22;
-      const gripCenterZ = frontZ + baseDepth + gripDepth / 2;
-      addHardwareBox(
-        sashGroup, "handle-front-plate",
-        handleX, handleY, gripCenterZ,
-        gripWidth, gripHeight, gripDepth, handleMat
-      );
-      // Small return at the lower end gives the grip a clear corner/L profile.
-      addHardwareBox(
-        sashGroup, "handle-front-corner",
-        handleX + (isRight ? -9 : 9),
-        handleY - gripHeight * 0.43,
-        gripCenterZ,
-        18, 18, gripDepth, handleMat
-      );
+    for (const { mesh, sourceNode } of mullianMeshes) {
+      const parentNode = sourceNode?.parentNode;
+      const fixedNode = Array.from(
+        parentNode?.children || []
+      ).find(node => {
+        const id = String(node.id || "").toLowerCase();
+        return (
+          id === "window_simple_left_nohandle" ||
+          id === "window_simple_right_nohandle" ||
+          id === "door_simple_left_nohandle" ||
+          id === "door_simple_right_nohandle"
+        );
+      });
+      let fixedGroup = fixedNode
+        ? openingGroups.get(fixedNode)
+        : null;
+      // اگر نود مستقیم پیدا نشد، از بین گروه‌های بازشو پیدا کن
+      if (!fixedGroup) {
+        for (const [node, sashGroup] of openingGroups) {
+          const id = String(node.id || "").toLowerCase();
+          if (
+            id === "window_simple_left_nohandle" ||
+            id === "window_simple_right_nohandle" ||
+            id === "door_simple_left_nohandle" ||
+            id === "door_simple_right_nohandle"
+          ) {
+            fixedGroup = sashGroup;
+            break;
+          }
+        }
+      }
+      if (fixedGroup) {
+        fixedGroup.attach(mesh);
+        // مولین را کمی به عقب ببر
+        mesh.position.z -= 25;
+        console.log(
+          "مولین به لنگه متصل شد:",
+          fixedGroup.userData.openingType
+        );
+      } else {
+        console.warn(
+          "مولین ساخته شده، اما گروه لنگه ساده پیدا نشد."
+        );
+      }
     }
     group.scale.set(
       1,
@@ -2092,6 +2110,8 @@ window.update3DModel =
   update3DModel;
 window.init3D =
   init3D;
+window.set3DTheme =
+  set3DTheme;
 window.resize3D =
   resize3D;
 window.clear3DModel =

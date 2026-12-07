@@ -17,8 +17,8 @@ let animationId = null;
 let currentSVGString = "";
 let currentModelId = null;
 let movingLight = null;
+let mainShadowLight = null;
 let time = 0;
-let floorGrid = null;
 let pvcWhiteMat = null;
 let glassPremium = null;
 let darkMetalMat = null;
@@ -49,12 +49,12 @@ function initMaterials() {
     metalness: 0.7,
   });
   handleMat = new THREE.MeshStandardMaterial({
-    color: 0xeef4ff,
+    color: 0xaeb7c2,
     roughness: 0.2,
     metalness: 0.45,
   });
   hingeMat = new THREE.MeshStandardMaterial({
-    color: 0xd0dce8,
+    color: 0xaeb7c2,
     roughness: 0.3,
     metalness: 0.5,
   });
@@ -126,17 +126,25 @@ function setupLights() {
     1.35
   );
   scene.add(ambientLight);
-  const mainLight = new THREE.DirectionalLight(
+  mainShadowLight = new THREE.DirectionalLight(
     0xffffff,
     2.0
   );
-  mainLight.position.set(
-    1000,
-    1500,
-    1200
-  );
-  mainLight.castShadow = false;
-  scene.add(mainLight);
+  // طرح‌های ۱ و ۳ نور از جلو دارند؛ فقط طرح دوم نور را از پشت می‌گیرد.
+  updateFloorStyleLighting();
+  mainShadowLight.castShadow = true;
+  mainShadowLight.shadow.mapSize.set(2048, 2048);
+  mainShadowLight.shadow.camera.left = -2500;
+  mainShadowLight.shadow.camera.right = 2500;
+  mainShadowLight.shadow.camera.top = 2500;
+  mainShadowLight.shadow.camera.bottom = -2500;
+  mainShadowLight.shadow.camera.near = 0.1;
+  mainShadowLight.shadow.camera.far = 10000;
+  mainShadowLight.shadow.bias = -0.00015;
+  mainShadowLight.shadow.normalBias = 1.5;
+  mainShadowLight.shadow.radius = 4;
+  mainShadowLight.shadow.camera.updateProjectionMatrix();
+  scene.add(mainShadowLight);
   const fillLight = new THREE.DirectionalLight(
     0xffffff,
     0.7
@@ -168,40 +176,507 @@ function setupLights() {
   );
   scene.add(movingLight);
 }
+let floorStyleIndex = 0;
+let floorGrid = null;
+let brickReliefGroup = null;
+
+function updateFloorStyleLighting() {
+  if (!mainShadowLight) return;
+
+  // هر سه طرح کف: نور از جلو و سایه به پشت.
+  mainShadowLight.position.set(1000, 1500, 1200);
+  mainShadowLight.target.position.set(0, 0, 0);
+  mainShadowLight.target.updateMatrixWorld();
+}
+
+function disposeFloorObject(object) {
+  object.traverse(child => {
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) {
+      const materials = Array.isArray(child.material) ? child.material : [child.material];
+      materials.forEach(material => {
+        if (material.map) material.map.dispose();
+        material.dispose();
+      });
+    }
+  });
+}
+
+function makeCheckerTexture(style) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  // دو طرح متفاوت برای کف‌های جایگزین؛ هر دو دقیقاً در محدوده کف اصلی
+  const palettes = {
+    // کف داخلی طرح دوم: سرامیک سفید شطرنجی با بندکشی ظریف
+    1: { count: 10, a: "#f8f8f6", b: "#e8eaec", line: "#b9bec4" },
+    // کف سوم بدون تغییر
+    2: { count: 2, a: "#ffffff", b: "#bfc9d7", line: "#8995a5" }
+  };
+  const palette = palettes[style] || palettes[1];
+  const tile = canvas.width / palette.count;
+  ctx.fillStyle = palette.a;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  for (let y = 0; y < palette.count; y++) {
+    for (let x = 0; x < palette.count; x++) {
+      if ((x + y) % 2 === 0) {
+        ctx.fillStyle = palette.b;
+        ctx.fillRect(x * tile, y * tile, tile, tile);
+      }
+    }
+  }
+  ctx.strokeStyle = palette.line;
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= palette.count; i++) {
+    const at = i * tile;
+    ctx.beginPath(); ctx.moveTo(at, 0); ctx.lineTo(at, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, at); ctx.lineTo(512, at); ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.anisotropy = renderer?.capabilities?.getMaxAnisotropy?.() || 1;
+  return texture;
+}
+
+let streetTextureCanvas = null;
+
+function makeStreetTexture() {
+  // بافت آسفالت فقط یک بار ساخته می‌شود؛ تعویض دوباره طرح دوم
+  // دیگر حلقه سنگین رسم دانه‌های آسفالت را اجرا نمی‌کند.
+  if (!streetTextureCanvas) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1024;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#45484b";
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    // دانه‌های ریز آسفالت با تعداد کمتر، بدون تغییر ظاهر کلی بافت
+    let seed = 47291;
+    const random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    for (let i = 0; i < 24000; i++) {
+      const x = random() * 1024;
+      const y = random() * 1024;
+      const radius = 0.45 + random() * 1.35;
+      const shade = random();
+      ctx.fillStyle = shade > 0.55
+        ? `rgba(210, 213, 215, ${0.035 + random() * 0.09})`
+        : `rgba(8, 10, 12, ${0.05 + random() * 0.12})`;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    streetTextureCanvas = canvas;
+  }
+
+  const texture = new THREE.CanvasTexture(streetTextureCanvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.anisotropy = renderer?.capabilities?.getMaxAnisotropy?.() || 1;
+  return texture;
+}
+
+// فریم اصلی را طوری داخل دیوار قرار می‌دهد که نصف عمق پروفیل داخل دیوار باشد.
+function recessMainFrameHalfIntoWall(modelGroup, wallFrontZ) {
+  if (!modelGroup) return;
+
+  modelGroup.updateMatrixWorld(true);
+  let mainFrameBox = null;
+
+  modelGroup.traverse(child => {
+    if (String(child.userData?.svgId || "").toLowerCase() !== "mainframe") return;
+    const childBox = new THREE.Box3().setFromObject(child);
+    if (childBox.isEmpty()) return;
+
+    if (!mainFrameBox) mainFrameBox = childBox;
+    else mainFrameBox.union(childBox);
+  });
+
+  if (!mainFrameBox) return;
+
+  const frameDepth = mainFrameBox.max.z - mainFrameBox.min.z;
+  if (!Number.isFinite(frameDepth) || frameDepth <= 0) return;
+
+  // مرکز عمق فریم دقیقاً در مرکز ضخامت دیوار آجری قرار می‌گیرد.
+  const wallDepth = 90;
+  const wallCenterZ = wallFrontZ - (wallDepth / 2);
+  const frameCenterZ = (mainFrameBox.min.z + mainFrameBox.max.z) / 2;
+  modelGroup.position.z += wallCenterZ - frameCenterZ;
+  modelGroup.updateMatrixWorld(true);
+}
+
+// پشت شیشه فریم اصلی باید خالی باشد؛ قسمت داخلی فریم از بافت دیوار پاک می‌شود.
+function updateBrickWallOpening(modelGroup = mainGroup) {
+  if (!floorGrid || !modelGroup) return;
+
+  if (brickReliefGroup) {
+    floorGrid.remove(brickReliefGroup);
+    disposeFloorObject(brickReliefGroup);
+    brickReliefGroup = null;
+  }
+
+  let mainFrameBox = null;
+  modelGroup.updateMatrixWorld(true);
+  modelGroup.traverse(child => {
+    if (String(child.userData?.svgId || "").toLowerCase() !== "mainframe") return;
+    const childBox = new THREE.Box3().setFromObject(child);
+    if (!childBox.isEmpty()) {
+      if (!mainFrameBox) mainFrameBox = childBox;
+      else mainFrameBox.union(childBox);
+    }
+  });
+
+  brickReliefGroup = new THREE.Group();
+  const wallWidth = 5000;
+  const wallHeight = 2400;
+  const brickWidth = 128;
+  const brickHeight = 54;
+  // ضخامت دیوار آجری از عمق فریم ۶۰ واحدی بیشتر است.
+  const brickDepth = 90;
+  const wallZ = floorGrid.position.z - 90;
+
+  // دیوار از مرکز صحنه ساخته می‌شود، نه از سمت راست.
+  const wallMinX = -wallWidth / 2;
+  const wallMaxX = wallWidth / 2;
+  // بازشوی دیوار دقیقاً هم‌اندازه فریم اصلی است تا گچ و آجر به لبه فریم برسند.
+  const frameMinX = mainFrameBox ? mainFrameBox.min.x : Infinity;
+  const frameMaxX = mainFrameBox ? mainFrameBox.max.x : -Infinity;
+  const frameMinY = mainFrameBox ? mainFrameBox.min.y - floorGrid.position.y : Infinity;
+  const frameMaxY = mainFrameBox ? mainFrameBox.max.y - floorGrid.position.y : -Infinity;
+
+  const brickColors = [0x89563b, 0x965f40, 0x7f4e36, 0xa16a49, 0x8c593e];
+  const brickMaterials = brickColors.map(color => new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.94,
+    metalness: 0
+  }));
+
+  // نمای جلویی دیوار گچ‌کاری می‌شود؛ بازشوی فریم کاملاً خالی می‌ماند.
+  const plasterMaterial = new THREE.MeshStandardMaterial({
+    color: 0xd8d3c9,
+    roughness: 0.96,
+    metalness: 0
+  });
+  const plasterDepth = 32;
+  const plasterBackOffset = 20;
+  const plasterFrontZ = wallZ - plasterBackOffset + plasterDepth;
+
+  // گچ یک سطح یکپارچه است؛ بازشوی فریم به‌صورت حفره واقعی در هندسه ایجاد می‌شود
+  // تا در محل اتصال قطعات، خط و درز روی نمای گچی دیده نشود.
+  const plasterShape = new THREE.Shape();
+  plasterShape.moveTo(wallMinX, 0);
+  plasterShape.lineTo(wallMinX, wallHeight);
+  plasterShape.lineTo(wallMaxX, wallHeight);
+  plasterShape.lineTo(wallMaxX, 0);
+  plasterShape.lineTo(wallMinX, 0);
+
+  if (mainFrameBox) {
+    const openingLeft = Math.max(wallMinX, frameMinX);
+    const openingRight = Math.min(wallMaxX, frameMaxX);
+    const openingBottom = Math.max(0, frameMinY);
+    const openingTop = Math.min(wallHeight, frameMaxY);
+
+    if (openingRight > openingLeft && openingTop > openingBottom) {
+      const opening = new THREE.Path();
+      opening.moveTo(openingLeft, openingBottom);
+      opening.lineTo(openingRight, openingBottom);
+      opening.lineTo(openingRight, openingTop);
+      opening.lineTo(openingLeft, openingTop);
+      opening.lineTo(openingLeft, openingBottom);
+      plasterShape.holes.push(opening);
+    }
+  }
+
+  const plasterGeometry = new THREE.ExtrudeGeometry(plasterShape, {
+    depth: plasterDepth,
+    bevelEnabled: false,
+    curveSegments: 1,
+    steps: 1
+  });
+  const plaster = new THREE.Mesh(plasterGeometry, plasterMaterial);
+  plaster.position.z = wallZ - plasterBackOffset;
+  // سطح گچ نباید سایه آجرهای پشت دیوار را دریافت کند؛ این سایه‌ها
+  // به شکل لک و خط روی گچ دیده می‌شدند.
+  plaster.receiveShadow = false;
+  plaster.castShadow = false;
+  brickReliefGroup.add(plaster);
+
+  // قرنیز سرامیکی مشکی مستطیلی در پایین نمای جلویی دیوار.
+  const skirtingHeight = 100;
+  const skirtingDepth = 18;
+  const skirtingMaterial = new THREE.MeshStandardMaterial({
+    color: 0x17191c,
+    roughness: 0.28,
+    metalness: 0.04
+  });
+  const skirtingZ = plasterFrontZ + skirtingDepth / 2 - 1;
+  const addSkirtingPiece = (left, right) => {
+    const width = right - left;
+    if (width < 1) return;
+    const skirting = new THREE.Mesh(
+      new THREE.BoxGeometry(width, skirtingHeight, skirtingDepth),
+      skirtingMaterial
+    );
+    skirting.position.set((left + right) / 2, skirtingHeight / 2, skirtingZ);
+    skirting.receiveShadow = true;
+    skirting.castShadow = true;
+    brickReliefGroup.add(skirting);
+  };
+
+  if (mainFrameBox && frameMinY < skirtingHeight && frameMaxY > 0) {
+    addSkirtingPiece(wallMinX, Math.max(wallMinX, frameMinX));
+    addSkirtingPiece(Math.min(wallMaxX, frameMaxX), wallMaxX);
+  } else {
+    addSkirtingPiece(wallMinX, wallMaxX);
+  }
+
+  // آجرها به‌جای هزاران Mesh جداگانه، در پنج دسته InstancedMesh ساخته می‌شوند.
+  // این کار تعداد Draw Callها را بسیار کم می‌کند و چرخش/حرکت دوربین روان‌تر می‌شود.
+  const brickInstances = brickMaterials.map(() => []);
+  const brickBackGap = 30;
+  const brickZ = wallZ - plasterBackOffset - brickDepth / 2 - brickBackGap;
+
+  // رنگ هر آجر فقط از ردیف و ستون ثابت خودش تعیین می‌شود؛
+  // بنابراین با تغییر اندازه فریم، رنگ و نظم بقیه دیوار جابه‌جا نمی‌شود.
+  const addBrickPiece = (left, right, bottom, top, row, col) => {
+    const width = right - left;
+    const height = top - bottom;
+    if (width < 1 || height < 1) return;
+
+    const materialIndex =
+      ((row * 3 + col + 70) % brickMaterials.length);
+
+    brickInstances[materialIndex].push({
+      x: (left + right) / 2,
+      y: (bottom + top) / 2,
+      z: brickZ,
+      width,
+      height
+    });
+  };
+
+  const rowCount = Math.ceil(wallHeight / brickHeight);
+  const colStart = -Math.ceil(wallWidth / brickWidth / 2) - 2;
+  const colEnd = Math.ceil(wallWidth / brickWidth / 2) + 2;
+
+  for (let row = 0; row < rowCount; row++) {
+    const rowBottom = row * brickHeight;
+    const rowTop = Math.min(wallHeight, rowBottom + brickHeight);
+    // رج‌چینی استاندارد؛ ردیف‌های یکی‌درمیان با نیم‌آجر جابه‌جا می‌شوند.
+    const offset = row % 2 ? -brickWidth / 2 : 0;
+
+    for (let col = colStart; col <= colEnd; col++) {
+      const centerX = col * brickWidth + offset + brickWidth / 2;
+      const left = Math.max(wallMinX, centerX - brickWidth / 2);
+      const right = Math.min(wallMaxX, centerX + brickWidth / 2);
+      if (right <= left) continue;
+
+      const overlapsFrame = mainFrameBox &&
+        right > frameMinX && left < frameMaxX &&
+        rowTop > frameMinY && rowBottom < frameMaxY;
+
+      if (!overlapsFrame) {
+        addBrickPiece(left, right, rowBottom, rowTop, row, col);
+        continue;
+      }
+
+      // آجرها در لبه فریم برش می‌خورند تا دقیقاً به فریم برسند؛
+      // داخل بازشوی شیشه هیچ آجری ساخته نمی‌شود.
+      const cutLeft = Math.max(left, frameMinX);
+      const cutRight = Math.min(right, frameMaxX);
+      const cutBottom = Math.max(rowBottom, frameMinY);
+      const cutTop = Math.min(rowTop, frameMaxY);
+
+      addBrickPiece(left, cutLeft, rowBottom, rowTop, row, col);
+      addBrickPiece(cutRight, right, rowBottom, rowTop, row, col);
+      addBrickPiece(cutLeft, cutRight, rowBottom, cutBottom, row, col);
+      addBrickPiece(cutLeft, cutRight, cutTop, rowTop, row, col);
+    }
+  }
+
+  // هر رنگ آجر فقط یک Mesh روی GPU دارد؛ هندسه‌ها مستقل‌اند تا آزادسازی امن باشد.
+  const brickUnitGeometry = new THREE.BoxGeometry(1, 1, 1);
+  const brickDummy = new THREE.Object3D();
+
+  brickInstances.forEach((instances, materialIndex) => {
+    if (!instances.length) return;
+
+    const geometry = brickUnitGeometry.clone();
+    const mesh = new THREE.InstancedMesh(
+      geometry,
+      brickMaterials[materialIndex],
+      instances.length
+    );
+
+    instances.forEach((brick, index) => {
+      brickDummy.position.set(brick.x, brick.y, brick.z);
+      brickDummy.scale.set(brick.width, brick.height, brickDepth);
+      brickDummy.rotation.set(0, 0, 0);
+      brickDummy.updateMatrix();
+      mesh.setMatrixAt(index, brickDummy.matrix);
+    });
+
+    mesh.instanceMatrix.needsUpdate = true;
+    // آجرها پشت گچ هستند و نباید روی گچ یا کف سایه و لکه ایجاد کنند.
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    mesh.frustumCulled = true;
+    brickReliefGroup.add(mesh);
+  });
+
+  brickUnitGeometry.dispose();
+  floorGrid.add(brickReliefGroup);
+}
 function createFloorGrid(position = null) {
   if (!scene) return;
 
   if (floorGrid) {
     scene.remove(floorGrid);
-    floorGrid.geometry?.dispose();
-    const oldMaterials = Array.isArray(floorGrid.material)
-      ? floorGrid.material
-      : [floorGrid.material];
-    oldMaterials.forEach(material => material?.dispose());
+    disposeFloorObject(floorGrid);
   }
 
-  // رنگ‌های کف در هر دو حالت خاکستری می‌مانند؛ در حالت تاریک فقط ملایم‌ترند.
-  const colors = is3DDarkTheme
-    ? [0xb0b6c0, 0x89919d]
-    : [0xb8c0cc, 0xd3d8e0];
-
-  floorGrid = new THREE.GridHelper(5000, 50, colors[0], colors[1]);
+  floorGrid = new THREE.Group();
+  brickReliefGroup = null;
   floorGrid.position.copy(position || new THREE.Vector3(0, -1, 0));
-  floorGrid.renderOrder = 1;
-  floorGrid.visible = true;
 
-  const floorMaterials = Array.isArray(floorGrid.material)
-    ? floorGrid.material
-    : [floorGrid.material];
+  // گزینه اول: کف شطرنجی اصلی، بدون تغییر
+  if (floorStyleIndex === 0) {
+    const colors = is3DDarkTheme
+      ? [0xb0b6c0, 0x89919d]
+      : [0xb8c0cc, 0xd3d8e0];
+    const originalGrid = new THREE.GridHelper(5000, 50, colors[0], colors[1]);
+    originalGrid.renderOrder = 1;
+    const floorMaterials = Array.isArray(originalGrid.material)
+      ? originalGrid.material
+      : [originalGrid.material];
+    floorMaterials.forEach(material => {
+      material.transparent = true;
+      material.opacity = is3DDarkTheme ? 0.24 : 0.58;
+      material.depthWrite = false;
+      material.needsUpdate = true;
+    });
+    floorGrid.add(originalGrid);
+  } else if (floorStyleIndex === 1) {
+    // جلوی دیوار: کف سرامیک سفید شطرنجی با شکل مربع
+    const wallFrontZ = floorGrid.position.z - 90;
+    const ceramicTexture = makeCheckerTexture(1);
+    // نسبت تکرار ۲ به ۱ باعث می‌شود کاشی‌ها روی کف مستطیلی، مربع بمانند.
+    ceramicTexture.wrapS = THREE.RepeatWrapping;
+    ceramicTexture.wrapT = THREE.RepeatWrapping;
+    ceramicTexture.repeat.set(2, 1);
+    ceramicTexture.needsUpdate = true;
 
-  floorMaterials.forEach(material => {
-    material.transparent = true;
-    material.opacity = is3DDarkTheme ? 0.24 : 0.58;
-    material.depthWrite = false;
-    material.needsUpdate = true;
-  });
+    const ceramicMaterial = new THREE.MeshStandardMaterial({
+      map: ceramicTexture,
+      color: 0xffffff,
+      roughness: 0.32,
+      metalness: 0,
+      side: THREE.DoubleSide
+    });
+    const ceramic = new THREE.Mesh(
+      new THREE.PlaneGeometry(5000, 2500),
+      ceramicMaterial
+    );
+    ceramic.rotation.x = -Math.PI / 2;
+    ceramic.position.set(0, 0, wallFrontZ + 1250);
+    // کف طرح دوم کاملاً تمیز می‌ماند و سایه‌های دانه‌دانه روی کاشی نمی‌افتد.
+    ceramic.receiveShadow = false;
+    ceramic.castShadow = false;
+    ceramic.renderOrder = 0;
+    floorGrid.add(ceramic);
+
+    // پشت دیوار: کف خیابان آسفالتی
+    const streetMaterial = new THREE.MeshStandardMaterial({
+      map: makeStreetTexture(),
+      color: 0xffffff,
+      roughness: 1,
+      metalness: 0,
+      side: THREE.DoubleSide
+    });
+    const street = new THREE.Mesh(
+      new THREE.PlaneGeometry(5000, 2500),
+      streetMaterial
+    );
+    street.rotation.x = -Math.PI / 2;
+    street.position.set(0, 0, wallFrontZ - 1250);
+    street.receiveShadow = false;
+    street.castShadow = false;
+    street.renderOrder = 0;
+    floorGrid.add(street);
+  } else {
+    // گزینه سوم بدون تغییر
+    const texture = makeCheckerTexture(floorStyleIndex);
+    const floorMaterial = new THREE.MeshStandardMaterial({
+      map: texture,
+      color: 0xffffff,
+      roughness: 1,
+      metalness: 0,
+      side: THREE.DoubleSide
+    });
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(5000, 5000),
+      floorMaterial
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0;
+    floor.receiveShadow = true;
+    floor.castShadow = false;
+    floor.renderOrder = 0;
+    floorGrid.add(floor);
+  }
 
   scene.add(floorGrid);
+}
+
+export function set3DFloorStyle(index) {
+  const next = Number.isFinite(Number(index))
+    ? ((Math.trunc(Number(index)) % 3) + 3) % 3
+    : (floorStyleIndex + 1) % 3;
+  floorStyleIndex = next;
+  updateFloorStyleLighting();
+  if (scene) {
+    const position = floorGrid?.position?.clone() || new THREE.Vector3(0, -1, 0);
+    createFloorGrid(position);
+
+    // با عوض‌کردن طرح کف، ارتفاع نصب پنجره و در نیز دوباره تنظیم می‌شود.
+    if (mainGroup) {
+      // ابتدا عمق اصلی مدل را برمی‌گردانیم تا با تغییر طرح کف جابه‌جایی جمع نشود.
+      if (Number.isFinite(mainGroup.userData.baseZ)) {
+        mainGroup.position.z = mainGroup.userData.baseZ;
+      }
+
+      const modelBox = new THREE.Box3().setFromObject(mainGroup);
+      let hasDoorFrame = false;
+      mainGroup.traverse(child => {
+        if (String(child.userData?.svgId || "").toLowerCase() === "doorframe") {
+          hasDoorFrame = true;
+        }
+      });
+      const wallMountOffset = next === 1 && !hasDoorFrame ? 520 : 2;
+      floorGrid.position.y = modelBox.min.y - wallMountOffset;
+
+      // نصف عمق فریم اصلی داخل دیوار آجری قرار می‌گیرد.
+      if (next === 1) {
+        const wallFrontZ = floorGrid.position.z - 90;
+        recessMainFrameHalfIntoWall(mainGroup, wallFrontZ);
+      }
+      mainGroup.updateMatrixWorld(true);
+      if (next === 1) updateBrickWallOpening(mainGroup);
+    }
+
+    if (renderer && camera) renderer.render(scene, camera);
+  }
+  return floorStyleIndex;
+}
+
+export function cycle3DFloorStyle() {
+  return set3DFloorStyle((floorStyleIndex + 1) % 3);
 }
 
 export function init3D(containerId = "3d") {
@@ -268,6 +743,110 @@ export function init3D(containerId = "3d") {
   controls.minDistance = 50;
   controls.maxDistance = 100000;
   controls.target.set(0, 0, 0);
+
+  // باز و بسته کردن مستقیم لنگه با کلیک چپ روی فریم آن
+  const openingRaycaster = new THREE.Raycaster();
+  const openingPointer = new THREE.Vector2();
+  let openingPointerStart = null;
+
+  function findPreviewPivot(object) {
+    let current = object;
+    while (current && current !== mainGroup) {
+      if (
+        current.isGroup &&
+        current.name === "previewPivot" &&
+        current.userData?.previewReady &&
+        !current.userData?.isSecondary
+      ) return current;
+      current = current.parent;
+    }
+    return null;
+  }
+
+  function toggleClickedOpening(pivot) {
+    if (!pivot || !mainGroup) return;
+
+    if (preview3DAnimation) {
+      cancelAnimationFrame(preview3DAnimation);
+      preview3DAnimation = null;
+    }
+
+    const axis = pivot.userData.axis;
+    const openingType = String(pivot.userData.openingType || "").toLowerCase();
+    const direction = pivot.userData.direction;
+    const isOpen = !!pivot.userData.interactiveOpen;
+    let targetRotation = 0;
+
+    if (!isOpen) {
+      const angle = THREE.MathUtils.degToRad(90);
+    
+      targetRotation = direction === "right" || direction === "top"
+        ? -angle : angle;
+    }
+
+    const startRotation = pivot.rotation[axis];
+    const startTime = performance.now();
+    const duration = 1200;
+
+    function animateOpening(now) {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = progress < 0.5
+        ? 2 * progress * progress
+        : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+
+      pivot.rotation[axis] =
+        startRotation + (targetRotation - startRotation) * eased;
+
+      if (progress < 1) {
+        preview3DAnimation = requestAnimationFrame(animateOpening);
+        return;
+      }
+
+      pivot.rotation[axis] = targetRotation;
+      pivot.userData.interactiveOpen = !isOpen;
+
+      const secondary = pivot.userData.secondaryPivot;
+      if (secondary) {
+        secondary.rotation[secondary.userData.axis] =
+          isOpen ? 0 : -THREE.MathUtils.degToRad(10);
+      }
+      preview3DAnimation = null;
+    }
+
+    preview3DAnimation = requestAnimationFrame(animateOpening);
+  }
+
+  renderer.domElement.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    openingPointerStart = {
+      x: event.clientX,
+      y: event.clientY,
+      pointerId: event.pointerId
+    };
+  });
+
+  renderer.domElement.addEventListener("pointerup", (event) => {
+    const start = openingPointerStart;
+    openingPointerStart = null;
+    if (!start || start.pointerId !== event.pointerId) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 5) return;
+
+    const rect = renderer.domElement.getBoundingClientRect();
+    openingPointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    openingPointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    openingRaycaster.setFromCamera(openingPointer, camera);
+
+    const intersections = openingRaycaster.intersectObject(mainGroup, true);
+    for (const hit of intersections) {
+      const pivot = findPreviewPivot(hit.object);
+      if (pivot) {
+        toggleClickedOpening(pivot);
+        break;
+      }
+    }
+  });
+
   setupLights();
   createFloorGrid(new THREE.Vector3(0, -1, 0));
   window.addEventListener(
@@ -286,11 +865,6 @@ export function set3DTheme(dark) {
     scene.background = new THREE.Color(
       is3DDarkTheme ? 0x151c29 : 0xf8fafc
     );
-  }
-
-  if (floorGrid && scene) {
-    // فقط رنگ و شدت خطوط عوض می‌شود؛ جای کف شطرنجی کاملاً ثابت می‌ماند.
-    createFloorGrid(floorGrid.position.clone());
   }
 
   if (renderer) renderer.render(scene, camera);
@@ -350,7 +924,7 @@ function clearPreviousModel() {
   }
   scene.remove(mainGroup);
   mainGroup.traverse((child) => {
-    if (!child.isMesh) {
+    if (!child.isMesh && !child.isLine) {
       return;
     }
     if (child.geometry) {
@@ -401,6 +975,9 @@ function getPathType(id) {
   }
   if (value.includes("hinge")) {
     return "hinge";
+  }
+  if (value === "framemiterline") {
+    return "frameLine";
   }
   if (value === "panelitem") {
     return "panel";
@@ -899,9 +1476,9 @@ async function build3DFromSVG(
         // در نمای سه‌بعدی مرز مشخصی داشته باشند.
         const frameId = String(origId).toLowerCase();
         if (frameId === "windowframe") {
-          zOffset = 8;
+          zOffset = -7;
         } else if (frameId === "doorframe") {
-          zOffset = 12;
+          zOffset = -3;
         } else {
           zOffset = 0;
         }
@@ -953,6 +1530,133 @@ async function build3DFromSVG(
         }
         continue;
       }
+      if (type === "frameLine") {
+        const frameLineMaterial = new THREE.LineBasicMaterial({
+          color: svgColor || 0x9ca3af,
+          transparent: true,
+          opacity: 0.9,
+          depthTest: true,
+          depthWrite: false,
+        });
+        const openingFrameOffset = openingInfo
+          ? (String(openingInfo.type).includes("door") ? -3 : -7)
+          : 0;
+
+        for (const shape of shapes) {
+          const points = shape.getPoints(32);
+          if (points.length < 3) continue;
+
+          let minX = Infinity;
+          let minY = Infinity;
+          let maxX = -Infinity;
+          let maxY = -Infinity;
+          let meanX = 0;
+          let meanY = 0;
+
+          for (const point of points) {
+            minX = Math.min(minX, point.x);
+            minY = Math.min(minY, point.y);
+            maxX = Math.max(maxX, point.x);
+            maxY = Math.max(maxY, point.y);
+            meanX += point.x;
+            meanY += point.y;
+          }
+
+          meanX /= points.length;
+          meanY /= points.length;
+
+          // جهت قطر از خود مسیر SVG گرفته می‌شود، اما شیب خط دقیقاً ۴۵ درجه است.
+          let covariance = 0;
+          for (const point of points) {
+            covariance += (point.x - meanX) * (point.y - meanY);
+          }
+
+          const halfLength = Math.min(maxX - minX, maxY - minY) / 2;
+          if (!Number.isFinite(halfLength) || halfLength < 0.5) continue;
+
+          const direction = covariance >= 0 ? 1 : -1;
+          const lineGeometry = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(meanX - halfLength, meanY - direction * halfLength, 0),
+            new THREE.Vector3(meanX + halfLength, meanY + direction * halfLength, 0),
+          ]);
+          const lineMesh = new THREE.Line(lineGeometry, frameLineMaterial);
+          lineMesh.position.z = openingFrameOffset + 30.8;
+          lineMesh.renderOrder = 13;
+          lineMesh.userData.svgId = origId;
+
+          if (openingInfo) {
+            let sashGroup = openingGroups.get(openingInfo.node);
+            if (!sashGroup) {
+              sashGroup = new THREE.Group();
+              sashGroup.name = openingInfo.type;
+              sashGroup.userData.openingType = openingInfo.type;
+              openingGroups.set(openingInfo.node, sashGroup);
+              group.add(sashGroup);
+            }
+            sashGroup.add(lineMesh);
+          } else {
+            group.add(lineMesh);
+          }
+        }
+        continue;
+      }
+      // لولاها به شکل کپسول یکپارچه با دو سر کاملاً نیم‌گرد ساخته می‌شوند.
+      if (type === "hinge") {
+        const openingFrameOffset = openingInfo
+          ? (String(openingInfo.type).includes("door") ? -3 : -7)
+          : 0;
+        for (const shape of shapes) {
+          const boundsGeometry = new THREE.ShapeGeometry(shape);
+          boundsGeometry.computeBoundingBox();
+          const bounds = boundsGeometry.boundingBox;
+          const width = Math.max(1, bounds.max.x - bounds.min.x);
+          const height = Math.max(1, bounds.max.y - bounds.min.y);
+          const centerX = (bounds.min.x + bounds.max.x) / 2;
+          const centerY = (bounds.min.y + bounds.max.y) / 2;
+          boundsGeometry.dispose();
+
+          const isHorizontal = width > height;
+          const radius = Math.min(width, height) / 2;
+          const totalLength = Math.max(width, height);
+          const straightLength = Math.max(0.1, totalLength - 2 * radius);
+          const hingeGeometry = new THREE.CapsuleGeometry(
+            radius,
+            straightLength,
+            8,
+            24
+          );
+          if (isHorizontal) {
+            hingeGeometry.rotateZ(Math.PI / 2);
+          }
+
+          const hingeMesh = new THREE.Mesh(hingeGeometry, hingeMat);
+          // سطح جلویی لولا هم‌سطح فریم می‌ماند و هیچ بخشی به جلو بیرون نمی‌زند.
+          hingeMesh.position.set(
+            centerX,
+            centerY,
+            openingFrameOffset + 31.2 - radius
+          );
+          hingeMesh.castShadow = true;
+          hingeMesh.receiveShadow = true;
+          hingeMesh.userData.svgId = origId;
+
+          if (openingInfo) {
+            let sashGroup = openingGroups.get(openingInfo.node);
+            if (!sashGroup) {
+              sashGroup = new THREE.Group();
+              sashGroup.name = openingInfo.type;
+              sashGroup.userData.openingType = openingInfo.type;
+              openingGroups.set(openingInfo.node, sashGroup);
+              group.add(sashGroup);
+            }
+            sashGroup.add(hingeMesh);
+          } else {
+            group.add(hingeMesh);
+          }
+        }
+        continue;
+      }
+
       for (const shape of shapes) {
         const extrudeSettings = {
           steps: 1,
@@ -978,8 +1682,8 @@ async function build3DFromSVG(
             geometry,
             material
           );
-        mesh.castShadow = false;
-        mesh.receiveShadow = false;
+        mesh.castShadow = type === "frame" || type === "panel" || isMullian;
+        mesh.receiveShadow = type === "frame" || type === "panel" || isMullian;
         mesh.position.z =
           zOffset;
         if (type === "glass") {
@@ -1218,14 +1922,32 @@ async function build3DFromSVG(
     group.position.x -= center.x;
     group.position.y -= center.y;
     group.position.z -= center.z;
+    // نگه‌داشتن عمق اولیه برای بازگرداندن مدل هنگام تغییر طرح کف.
+    group.userData.baseZ = group.position.z;
     group.updateMatrixWorld(true);
     scene.add(group);
     mainGroup = group;
     if (floorGrid) {
       const modelBox =
         new THREE.Box3().setFromObject(group);
-      floorGrid.position.y =
-        modelBox.min.y - 2;
+      let hasDoorFrame = false;
+      group.traverse(child => {
+        if (String(child.userData?.svgId || "").toLowerCase() === "doorframe") {
+          hasDoorFrame = true;
+        }
+      });
+
+      // در روی زمین می‌ایستد؛ پنجره، پنل و فریم خالی روی دیوار بالاتر قرار می‌گیرند.
+      const wallMountOffset = floorStyleIndex === 1 && !hasDoorFrame ? 520 : 2;
+      floorGrid.position.y = modelBox.min.y - wallMountOffset;
+
+      // نصف عمق فریم اصلی داخل دیوار آجری قرار می‌گیرد.
+      if (floorStyleIndex === 1) {
+        const wallFrontZ = floorGrid.position.z - 90;
+        recessMainFrameHalfIntoWall(group, wallFrontZ);
+        group.updateMatrixWorld(true);
+        updateBrickWallOpening(group);
+      }
     }
     box =
       new THREE.Box3().setFromObject(
@@ -2112,6 +2834,10 @@ window.init3D =
   init3D;
 window.set3DTheme =
   set3DTheme;
+window.set3DFloorStyle =
+  set3DFloorStyle;
+window.cycle3DFloorStyle =
+  cycle3DFloorStyle;
 window.resize3D =
   resize3D;
 window.clear3DModel =
