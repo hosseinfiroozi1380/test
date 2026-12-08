@@ -2588,3 +2588,298 @@ html.dark-theme {
 #myModal.wd-3d-dark .wd-3d-modal-header h2 {
   color: var(--ink);
 }
+/* چیدمان موبایل در حالت افقی؛ بوم تمام عرض و ارتفاع صفحه را می‌گیرد. */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .layout {
+    display: block;
+    width: 100%;
+    height: 100dvh;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .workspace {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    border-radius: 0;
+    z-index: 1;
+  }
+
+  .right-panel,
+  .left-panel {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: min(290px, 82vw);
+    max-width: 82vw;
+    z-index: 1000;
+    border-radius: 0;
+    padding: 12px;
+    box-shadow: 0 10px 40px rgba(20, 35, 60, .18);
+    transition: transform .25s ease;
+    overflow-y: auto;
+  }
+
+  .right-panel {
+    right: 0;
+    transform: translateX(105%);
+  }
+
+  .left-panel {
+    left: 0;
+    transform: translateX(-105%);
+    display: flex;
+  }
+
+  .right-panel.mobile-open,
+  .left-panel.mobile-open {
+    transform: translateX(0);
+  }
+
+  #openRightMenuBtn,
+  #openLeftMenuBtn {
+    display: inline-flex !important;
+    position: fixed !important;
+    top: auto !important;
+    bottom: 9px !important;
+    z-index: 20;
+    width: 34px !important;
+    max-width: 34px !important;
+    height: 34px !important;
+    border-radius: 11px !important;
+    background: var(--blue) !important;
+    border-color: var(--blue) !important;
+    color: #fff !important;
+  }
+
+  #openLeftMenuBtn {
+    left: 9px !important;
+    right: auto !important;
+  }
+
+  #openRightMenuBtn {
+    right: 9px !important;
+    left: auto !important;
+  }
+
+  .mobile-category-tools {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 8;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: 42px;
+    min-height: 42px;
+    padding: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    direction: rtl;
+  }
+
+  .mobile-category-button {
+    min-width: 0;
+    min-height: 42px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 2px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .mobile-category-button img {
+    width: 19px;
+    height: 19px;
+  }
+
+  .canvas-tools {
+    position: absolute !important;
+    top: 47px !important;
+    left: 7px !important;
+    right: 7px !important;
+    bottom: auto !important;
+    height: 34px !important;
+    max-height: 34px !important;
+    display: grid !important;
+    grid-template-columns: repeat(13, minmax(0, 1fr));
+    grid-template-rows: 34px;
+    gap: 3px !important;
+    align-items: center;
+    justify-items: center;
+    padding: 0 !important;
+    overflow: visible !important;
+    direction: ltr;
+  }
+
+  .canvas-tools button {
+    position: static !important;
+    grid-column: auto !important;
+    grid-row: 1 !important;
+    transform: none !important;
+    flex: none !important;
+    width: 29px !important;
+    min-width: 0 !important;
+    max-width: 29px !important;
+    height: 29px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 9px !important;
+    font-size: 15px !important;
+  }
+
+  .canvas-tools button i {
+    font-size: 15px !important;
+  }
+
+  #resetBtn,
+  #zoomOutBtn,
+  #zoomInBtn {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 9px !important;
+    z-index: 20;
+    width: 34px !important;
+    max-width: 34px !important;
+    height: 34px !important;
+    border-radius: 11px !important;
+  }
+
+  #zoomOutBtn {
+    left: calc(50% - 72px) !important;
+    right: auto !important;
+    transform: none !important;
+  }
+
+  #resetBtn {
+    left: calc(50% - 17px) !important;
+    right: auto !important;
+    transform: none !important;
+  }
+
+  #zoomInBtn {
+    left: calc(50% + 38px) !important;
+    right: auto !important;
+    transform: none !important;
+  }
+}
+
+
+/* چیدمان دقیق ۱۱ دکمه ابزار در موبایل افقی */
+@media (orientation: landscape) and (pointer: coarse) {
+  .canvas-tools {
+    position: fixed !important; inset: 0 !important;
+    width: 100vw !important; height: 100dvh !important;
+    display: block !important; padding: 0 !important; margin: 0 !important;
+    overflow: visible !important; z-index: 30 !important;
+    pointer-events: none !important;
+  }
+  .canvas-tools > button {
+    position: fixed !important; display: inline-flex !important;
+    align-items: center !important; justify-content: center !important;
+    width: 32px !important; min-width: 32px !important; max-width: 32px !important;
+    height: 32px !important; min-height: 32px !important;
+    margin: 0 !important; padding: 0 !important; border-radius: 9px !important;
+    transform: none !important; z-index: 31 !important; pointer-events: auto !important;
+  }
+  /* دکمه‌های منو جدا از ۱۱ ابزار، پایین صفحه */
+  #openRightMenuBtn, #openLeftMenuBtn {
+    top: auto !important; bottom: 9px !important; z-index: 32 !important;
+    width: 34px !important; min-width: 34px !important; max-width: 34px !important;
+    height: 34px !important; min-height: 34px !important;
+  }
+  #openRightMenuBtn { right: 9px !important; left: auto !important; }
+  #openLeftMenuBtn { left: 9px !important; right: auto !important; }
+
+  /* پنج دکمه سمت راست */
+  #view3DButton { right: 8px !important; left: auto !important; top: 50px !important; bottom: auto !important; }
+  #zoomInBtn { right: 8px !important; left: auto !important; top: 88px !important; bottom: auto !important; }
+  #zoomOutBtn { right: 8px !important; left: auto !important; top: 126px !important; bottom: auto !important; }
+  #resetBtn { right: 8px !important; left: auto !important; top: 164px !important; bottom: auto !important; }
+  #deleteBtn { right: 8px !important; left: auto !important; top: 202px !important; bottom: auto !important; }
+
+  /* شش دکمه سمت چپ */
+  #sortVerticalMullionsBtn { left: 8px !important; right: auto !important; top: 50px !important; bottom: auto !important; }
+  #sortHorizontalMullionsBtn { left: 8px !important; right: auto !important; top: 88px !important; bottom: auto !important; }
+  #reverseOpeningBtn { left: 8px !important; right: auto !important; top: 126px !important; bottom: auto !important; }
+  #copyBtn { left: 8px !important; right: auto !important; top: 164px !important; bottom: auto !important; }
+  #undoBtn { left: 8px !important; right: auto !important; top: 202px !important; bottom: auto !important; }
+  #redoBtn { left: 8px !important; right: auto !important; top: 240px !important; bottom: auto !important; }
+
+  /* رنگ و حالت دکمه‌ها از استایل اصلی موبایل عمودی به ارث می‌رسد */
+dialog#mullionDialog, dialog#otherDialog {
+    width: min(760px, calc(100vw - 28px)) !important;
+    max-width: calc(100vw - 28px) !important;
+    max-height: calc(100dvh - 24px) !important;
+    padding: 12px !important; border-radius: 15px !important; overflow-y: auto !important;
+  }
+  dialog#mullionDialog .dialog-header, dialog#otherDialog .dialog-header {
+    margin-bottom: 10px !important; gap: 8px !important;
+  }
+  dialog#mullionDialog .dialog-header h2, dialog#otherDialog .dialog-header h2 { font-size: 14px !important; }
+  dialog#mullionDialog .dialog-header .modal-hint, dialog#otherDialog .dialog-header p { display: none !important; }
+  dialog#mullionDialog .modal-grid {
+    display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important; margin: 0 !important;
+  }
+  dialog#otherDialog .modal-grid {
+    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important; margin: 0 !important;
+  }
+  dialog#mullionDialog .modal-grid .modal-tool,
+  dialog#otherDialog .modal-grid .modal-tool {
+    width: 100% !important; min-width: 0 !important; min-height: 68px !important;
+    padding: 6px 4px !important; gap: 4px !important; border-radius: 11px !important;
+    font-size: 10px !important; line-height: 1.5 !important;
+  }
+  dialog#mullionDialog .modal-grid .modal-tool img,
+  dialog#otherDialog .modal-grid .modal-tool img { width: 29px !important; height: 29px !important; }
+}
+
+/* تمام‌صفحه فقط برای کانواس سه‌بعدی؛ خود مدال در اندازه اصلی باقی می‌ماند */
+#myModal [id="3d"].wd-3d-canvas-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100000 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+}
+
+#myModal .wd-3d-modal-actions.wd-3d-actions-fullscreen {
+  position: fixed !important;
+  top: 12px !important;
+  right: 12px !important;
+  z-index: 100002 !important;
+}
+
+#myModal .wd-3d-modal-actions.wd-3d-actions-fullscreen button {
+  pointer-events: auto;
+}
+
+@media (max-width: 700px) {
+  #myModal .wd-3d-modal-actions.wd-3d-actions-fullscreen {
+    top: 7px !important;
+    right: 7px !important;
+    gap: 5px !important;
+  }
+  #myModal .wd-3d-modal-actions.wd-3d-actions-fullscreen button {
+    width: 36px;
+    height: 36px;
+  }
+}

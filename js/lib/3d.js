@@ -363,7 +363,7 @@ function updateBrickWallOpening(modelGroup = mainGroup) {
     roughness: 0.96,
     metalness: 0
   });
-  const plasterDepth = 32;
+  const plasterDepth = 50;
   const plasterBackOffset = 20;
   const plasterFrontZ = wallZ - plasterBackOffset + plasterDepth;
 
@@ -439,7 +439,7 @@ function updateBrickWallOpening(modelGroup = mainGroup) {
   // آجرها به‌جای هزاران Mesh جداگانه، در پنج دسته InstancedMesh ساخته می‌شوند.
   // این کار تعداد Draw Callها را بسیار کم می‌کند و چرخش/حرکت دوربین روان‌تر می‌شود.
   const brickInstances = brickMaterials.map(() => []);
-  const brickBackGap = 30;
+  const brickBackGap = 0;
   const brickZ = wallZ - plasterBackOffset - brickDepth / 2 - brickBackGap;
 
   // رنگ هر آجر فقط از ردیف و ستون ثابت خودش تعیین می‌شود؛

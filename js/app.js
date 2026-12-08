@@ -380,10 +380,19 @@
   function geom() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    const isMobile = w <= 600;
+    // موبایل در حالت افقی هم از روی ضلع کوتاه‌تر تشخیص داده می‌شود.
+    const isMobile = Math.min(w, h) <= 600;
+    const isLandscapeMobile = isMobile && w > h;
     // محل فریم و خط اندازه‌گیری ارتفاع در سمت چپ ثابت می‌ماند.
-    const padX = isMobile ? 62 : Math.min(125, Math.max(72, w * .14));
-    const padY = isMobile ? Math.min(250, Math.max(210, h * .28)) : Math.min(105, Math.max(64, h * .15));
+    const padX = isMobile
+      ? (isLandscapeMobile ? 48 : 62)
+      : Math.min(125, Math.max(72, w * .14));
+    // در حالت افقی فضای عمودی کمتر است؛ حاشیه بالا و پایین متناسب کوچک می‌شود.
+    const padY = isMobile
+      ? (isLandscapeMobile
+          ? Math.min(82, Math.max(58, h * .18))
+          : Math.min(250, Math.max(210, h * .28)))
+      : Math.min(105, Math.max(64, h * .15));
     const side = state.sideFrames[0] || null;
     // عرض پروفیل رابط بین فریم اصلی و فریم کناری
     const gap = side ? (Number(side.connectorWidth) || 78) : 0;
@@ -406,7 +415,7 @@
     const leftAnchorX = (w - totalWidth * oldScale) / 2;
     // در موبایل فریم مربعی کمی بزرگ‌تر می‌شود؛ لبه چپ در جای قبلی می‌ماند.
     // بزرگ‌شدن فقط از سمت راست انجام می‌شود و نسبت عرض به ارتفاع تغییر نمی‌کند.
-    const scale = Math.max(.01, fitScale * (isMobile ? 1.05 : 1) * state.zoom);
+    const scale = Math.max(.01, fitScale * (isMobile ? (isLandscapeMobile ? 0.97 : 1.05) : 1) * state.zoom);
     const fw = state.width * scale;
     const fh = state.height * scale;
     const groupX = (isMobile ? leftAnchorX : (w - totalWidth * scale) / 2) + (state.panX || 0);
@@ -1724,12 +1733,19 @@
       const glassH = Math.max(0, oh - ft * 2);
       const gy = glassY + glassBorder;
       const gh = Math.max(0, glassH - glassBorder * 2);
-      drawOpeningHardware(
-        ox, oy, ow, oh, ft, hardwareScale,
-        o.direction, gy, gh, o.fixed,
-        o.openingType || 'single',
-        !!o.isDoor
-      );
+      if ((state.shape || 'rectangle') !== 'rectangle') {
+        drawShapedOpeningHardware(
+          o, ox, oy, ow, oh, ft, hardwareScale,
+          x, y, fw, fh, t
+        );
+      } else {
+        drawOpeningHardware(
+          ox, oy, ow, oh, ft, hardwareScale,
+          o.direction, gy, gh, o.fixed,
+          o.openingType || 'single',
+          !!o.isDoor
+        );
+      }
     });
     ctx.restore();
     // $('status').textContent =
@@ -1957,6 +1973,8 @@
     const scale = g.scale || 1;
     const glassBorder = Math.max(1, state.glassBorder * scale);
     const mullionWidth = Math.max(3, state.mullionWidth * scale);
+    const type = state.shape || 'rectangle';
+    const isRectangle = type === 'rectangle';
     state.panels.forEach((panel, index) => {
       const leftMullion = state.mullions.find(m => m.id === panel.leftId);
       const rightMullion = state.mullions.find(m => m.id === panel.rightId);
@@ -1970,48 +1988,113 @@
         + (topMullion ? mullionWidth / 2 : 0);
       const bottom = (bottomMullion ? g.y + bottomMullion.pos * g.fh : inner.y + inner.h)
         - (bottomMullion ? mullionWidth / 2 : 0);
-      const x = left + glassBorder;
-      const y = top + glassBorder;
-      const w = right - left - glassBorder * 2;
-      const h = bottom - top - glassBorder * 2;
-      if (w <= 0 || h <= 0) return;
-      const selected = state.selected?.type === 'panel' && state.selected.index === index && state.panelHighlight;
+      if (right <= left || bottom <= top) return;
+      const selected = state.selected?.type === 'panel' &&
+        state.selected.index === index && state.panelHighlight;
       ctx.save();
+      if (isRectangle) {
+        const x = left + glassBorder;
+        const y = top + glassBorder;
+        const w = right - left - glassBorder * 2;
+        const h = bottom - top - glassBorder * 2;
+        if (w <= 0 || h <= 0) { ctx.restore(); return; }
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = selected ? '#1672f9' : '#222';
+        ctx.lineWidth = selected ? Math.max(2, 2 * scale) : Math.max(1, scale);
+        const vertical = panel.orientation === 'vertical';
+        const axisLength = vertical ? w : h;
+        const layout = getPanelSegments(axisLength, scale, panel.panelSize);
+        let cursor = layout.offset;
+        layout.segments.forEach(segmentLength => {
+          ctx.strokeRect(
+            vertical ? x + cursor : x,
+            vertical ? y : y + cursor,
+            vertical ? segmentLength : w,
+            vertical ? h : segmentLength
+          );
+          cursor += segmentLength;
+        });
+        ctx.restore();
+        if (selected) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(22,114,249,.18)';
+          ctx.strokeStyle = '#1672f9';
+          ctx.lineWidth = Math.max(2, 2 * scale);
+          ctx.fillRect(x, y, w, h);
+          ctx.strokeRect(x, y, w, h);
+          ctx.restore();
+        }
+        return;
+      }
+
+      // پنل چندضلعی از تقاطع شکل واقعی شیشه با محدوده سلول ساخته می‌شود.
+      const shapeInside = getShapeOutlinePoints(type, g.x, g.y, g.fw, g.fh, g.t);
+      const cellPolygon = clipPolygonToRect(shapeInside, left, top, right, bottom);
+      if (cellPolygon.length < 3) { ctx.restore(); return; }
+      const panelPolygon = getInsetPoints(cellPolygon, glassBorder);
+      if (panelPolygon.length < 3) { ctx.restore(); return; }
+
       ctx.beginPath();
-      ctx.rect(x, y, w, h);
-      ctx.clip();
+      panelPolygon.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.closePath();
       ctx.fillStyle = '#fff';
-      ctx.fillRect(x, y, w, h);
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+
+      const bounds = {
+        x: Math.min(...panelPolygon.map(p => p.x)),
+        y: Math.min(...panelPolygon.map(p => p.y)),
+        w: Math.max(...panelPolygon.map(p => p.x)) - Math.min(...panelPolygon.map(p => p.x)),
+        h: Math.max(...panelPolygon.map(p => p.y)) - Math.min(...panelPolygon.map(p => p.y))
+      };
       ctx.strokeStyle = selected ? '#1672f9' : '#222';
       ctx.lineWidth = selected ? Math.max(2, 2 * scale) : Math.max(1, scale);
       const vertical = panel.orientation === 'vertical';
-      const axisLength = vertical ? w : h;
+      const axisLength = vertical ? bounds.w : bounds.h;
       const layout = getPanelSegments(axisLength, scale, panel.panelSize);
       let cursor = layout.offset;
       layout.segments.forEach(segmentLength => {
-        ctx.strokeRect(
-          vertical ? x + cursor : x,
-          vertical ? y : y + cursor,
-          vertical ? segmentLength : w,
-          vertical ? h : segmentLength
-        );
+        if (vertical) {
+          ctx.strokeRect(bounds.x + cursor, bounds.y, segmentLength, bounds.h);
+        } else {
+          ctx.strokeRect(bounds.x, bounds.y + cursor, bounds.w, segmentLength);
+        }
         cursor += segmentLength;
       });
       ctx.restore();
+
+      // مرز بیرونی پنل دقیقاً روی اضلاع شکل هندسی قرار می‌گیرد.
+      ctx.beginPath();
+      panelPolygon.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.closePath();
+      ctx.strokeStyle = selected ? '#1672f9' : '#222';
+      ctx.lineWidth = selected ? Math.max(2, 2 * scale) : Math.max(1, scale);
+      ctx.stroke();
       if (selected) {
-        ctx.save();
-
-        // پس‌زمینه شیشه پنل با آبی شفاف
+        ctx.beginPath();
+        panelPolygon.forEach((p, i) => {
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.closePath();
         ctx.fillStyle = 'rgba(22,114,249,.18)';
-        ctx.fillRect(x, y, w, h);
-
-        // مرز آبی پنل
+        ctx.fill();
         ctx.strokeStyle = '#1672f9';
         ctx.lineWidth = Math.max(2, 2 * scale);
-        ctx.strokeRect(x, y, w, h);
-
-        ctx.restore();
+        ctx.stroke();
       }
+      ctx.restore();
     });
   }
   function drawWindow(g, inner) {
@@ -2989,6 +3072,115 @@
     }
     ctx.restore();
   }
+  // یراق فریم‌های چندضلعی روی ضلع واقعی قاب قرار می‌گیرد، نه روی کادر مستطیلی آن.
+  function drawShapedOpeningHardware(
+    opening, ox, oy, ow, oh, ft, scale,
+    frameX, frameY, frameW, frameH, frameThickness
+  ) {
+    if (opening.fixed && opening.openingType !== 'french-simple' &&
+      opening.openingType !== 'dual') return;
+
+    const type = state.shape || 'rectangle';
+    const overlap = Math.min(3, ft * 0.15);
+    const sashOverlap = Math.max(2.5, ft * 0.22);
+    const outerShape = getShapeOutlinePoints(
+      type, frameX, frameY, frameW, frameH,
+      frameThickness - sashOverlap
+    );
+    const outer = clipPolygonToRect(
+      outerShape, ox - overlap, oy - overlap,
+      ox + ow + overlap, oy + oh + overlap
+    );
+    if (outer.length < 3) return;
+    const innerRing = getInsetPoints(outer, ft);
+    if (innerRing.length !== outer.length || innerRing.length < 3) return;
+
+    const edgeCenter = index => ({
+      a: {
+        x: (outer[index].x + innerRing[index].x) / 2,
+        y: (outer[index].y + innerRing[index].y) / 2
+      },
+      b: {
+        x: (outer[(index + 1) % outer.length].x + innerRing[(index + 1) % innerRing.length].x) / 2,
+        y: (outer[(index + 1) % outer.length].y + innerRing[(index + 1) % innerRing.length].y) / 2
+      }
+    });
+    const sideScore = (edge, side) => {
+      const mid = { x: (edge.a.x + edge.b.x) / 2, y: (edge.a.y + edge.b.y) / 2 };
+      if (side === 'left') return mid.x;
+      if (side === 'right') return -mid.x;
+      if (side === 'top') return mid.y;
+      return -mid.y;
+    };
+    const sides = ['left', 'right', 'top', 'bottom'];
+    const pickEdge = side => {
+      let best = -1, score = Infinity;
+      for (let i = 0; i < outer.length; i++) {
+        const value = sideScore(edgeCenter(i), side);
+        if (value < score) { score = value; best = i; }
+      }
+      return best;
+    };
+    const hingeSide = opening.direction || 'left';
+    const handleSide = ({
+      left: 'right', right: 'left', top: 'bottom', bottom: 'top'
+    })[hingeSide] || 'right';
+    const hingeIndex = pickEdge(hingeSide);
+    const handleIndex = pickEdge(handleSide);
+    const pointOnEdge = (index, fraction) => {
+      const edge = edgeCenter(index);
+      return {
+        x: edge.a.x + (edge.b.x - edge.a.x) * fraction,
+        y: edge.a.y + (edge.b.y - edge.a.y) * fraction,
+        angle: Math.atan2(edge.b.y - edge.a.y, edge.b.x - edge.a.x)
+      };
+    };
+
+    ctx.save();
+    canvasPolygonPath(outer);
+    ctx.clip();
+    ctx.fillStyle = '#ddd';
+    ctx.strokeStyle = '#999';
+    ctx.lineWidth = Math.max(1, scale);
+    const capsule = (point, length, thickness) => {
+      ctx.save();
+      ctx.translate(point.x, point.y);
+      ctx.rotate(point.angle);
+      ctx.beginPath();
+      ctx.roundRect(-length / 2, -thickness / 2, length, thickness, thickness / 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const hingeFractions = opening.isDoor ? [0.15, 0.5, 0.85] : [0.18, 0.82];
+    if (opening.openingType !== 'radial' &&
+      opening.openingType !== 'volkswagen') {
+      hingeFractions.forEach(fraction => {
+        capsule(pointOnEdge(hingeIndex, fraction), 24 * scale, 8 * scale);
+      });
+      if (opening.openingType === 'french') {
+        hingeFractions.forEach(fraction => {
+          capsule(pointOnEdge(handleIndex, fraction), 24 * scale, 8 * scale);
+        });
+      }
+    }
+
+    if (opening.openingType === 'french') {
+      const leftHandle = pointOnEdge(handleIndex, 0.42);
+      const rightHandle = pointOnEdge(handleIndex, 0.58);
+      capsule(leftHandle, (opening.isDoor ? 48 : 38) * scale, 10 * scale);
+      capsule(rightHandle, (opening.isDoor ? 48 : 38) * scale, 10 * scale);
+    } else {
+      capsule(
+        pointOnEdge(handleIndex, 0.5),
+        (opening.isDoor ? 52 : 38) * scale,
+        (opening.isDoor ? 12 : 9) * scale
+      );
+    }
+    ctx.restore();
+  }
+
   function drawCustomGlass(g, inner, glassBorder, mullionWidth) {
     const { x, y, fw, fh } = g;
     const type = state.shape || 'rectangle';
@@ -2996,41 +3188,116 @@
     const horizontal = [...state.horizontalMullions].sort((a, b) => a.pos - b.pos);
     const boundsX = [0, ...vertical.map(m => m.pos), 1];
     const boundsY = [0, ...horizontal.map(m => m.pos), 1];
+
+    // حذف رأس‌های تکراری و نقاط هم‌خط؛ برای برش شکل‌های شیب‌دار
+    // مثل ذوزنقه و متوازی‌الاضلاع، چندضلعی هر خانه باید مرتب بماند.
+    function cleanPolygon(points) {
+      if (!points || points.length < 3) return [];
+      const result = [];
+      const epsilon = 0.0001;
+      for (const point of points) {
+        if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+        const previous = result[result.length - 1];
+        if (!previous || Math.hypot(point.x - previous.x, point.y - previous.y) > epsilon) {
+          result.push({ x: point.x, y: point.y });
+        }
+      }
+      if (result.length > 2 &&
+        Math.hypot(result[0].x - result[result.length - 1].x,
+          result[0].y - result[result.length - 1].y) <= epsilon) {
+        result.pop();
+      }
+      let changed = true;
+      while (changed && result.length >= 3) {
+        changed = false;
+        for (let i = 0; i < result.length; i++) {
+          const a = result[(i + result.length - 1) % result.length];
+          const b = result[i];
+          const c = result[(i + 1) % result.length];
+          const abx = b.x - a.x, aby = b.y - a.y;
+          const bcx = c.x - b.x, bcy = c.y - b.y;
+          const cross = abx * bcy - aby * bcx;
+          const scale = Math.max(1, Math.hypot(abx, aby) + Math.hypot(bcx, bcy));
+          if (Math.abs(cross) <= epsilon * scale &&
+            abx * bcx + aby * bcy >= -epsilon) {
+            result.splice(i, 1);
+            changed = true;
+            break;
+          }
+        }
+      }
+      return result.length >= 3 ? result : [];
+    }
+
     function clipPolygon(points, left, top, right, bottom) {
       const edges = [
-        { inside: p => p.x >= left, intersect: (a, b) => ({ x: left, y: a.y + (b.y - a.y) * (left - a.x) / (b.x - a.x) }) },
-        { inside: p => p.x <= right, intersect: (a, b) => ({ x: right, y: a.y + (b.y - a.y) * (right - a.x) / (b.x - a.x) }) },
-        { inside: p => p.y >= top, intersect: (a, b) => ({ x: a.x + (b.x - a.x) * (top - a.y) / (b.y - a.y), y: top }) },
-        { inside: p => p.y <= bottom, intersect: (a, b) => ({ x: a.x + (b.x - a.x) * (bottom - a.y) / (b.y - a.y), y: bottom }) }
+        {
+          inside: p => p.x >= left - 0.000001,
+          intersect: (a, b) => {
+            const dx = b.x - a.x;
+            const t = Math.abs(dx) < 1e-12 ? 0 : (left - a.x) / dx;
+            return { x: left, y: a.y + (b.y - a.y) * t };
+          }
+        },
+        {
+          inside: p => p.x <= right + 0.000001,
+          intersect: (a, b) => {
+            const dx = b.x - a.x;
+            const t = Math.abs(dx) < 1e-12 ? 0 : (right - a.x) / dx;
+            return { x: right, y: a.y + (b.y - a.y) * t };
+          }
+        },
+        {
+          inside: p => p.y >= top - 0.000001,
+          intersect: (a, b) => {
+            const dy = b.y - a.y;
+            const t = Math.abs(dy) < 1e-12 ? 0 : (top - a.y) / dy;
+            return { x: a.x + (b.x - a.x) * t, y: top };
+          }
+        },
+        {
+          inside: p => p.y <= bottom + 0.000001,
+          intersect: (a, b) => {
+            const dy = b.y - a.y;
+            const t = Math.abs(dy) < 1e-12 ? 0 : (bottom - a.y) / dy;
+            return { x: a.x + (b.x - a.x) * t, y: bottom };
+          }
+        }
       ];
-      let result = points;
+      let result = cleanPolygon(points);
       for (const edge of edges) {
         const input = result;
         result = [];
         if (!input.length) break;
         let previous = input[input.length - 1];
         for (const current of input) {
-          if (edge.inside(current)) {
-            if (!edge.inside(previous)) result.push(edge.intersect(previous, current));
+          const currentInside = edge.inside(current);
+          const previousInside = edge.inside(previous);
+          if (currentInside) {
+            if (!previousInside) result.push(edge.intersect(previous, current));
             result.push(current);
-          } else if (edge.inside(previous)) {
+          } else if (previousInside) {
             result.push(edge.intersect(previous, current));
           }
           previous = current;
         }
+        result = cleanPolygon(result);
       }
       return result;
     }
+
     function polygonPath(points) {
-      if (points.length < 3) return false;
+      const polygon = cleanPolygon(points);
+      if (polygon.length < 3) return false;
       ctx.beginPath();
-      ctx.moveTo(points[0].x, points[0].y);
-      for (let i = 1; i < points.length; i++) {
-        ctx.lineTo(points[i].x, points[i].y);
+      ctx.moveTo(polygon[0].x, polygon[0].y);
+      for (let i = 1; i < polygon.length; i++) {
+        ctx.lineTo(polygon[i].x, polygon[i].y);
       }
       ctx.closePath();
       return true;
     }
+
     let outline;
     if (type === 'circle' || type === 'ellipse') {
       outline = [];
@@ -3044,11 +3311,14 @@
     } else {
       outline = shapePoints(type, x, y, fw, fh, 0);
     }
-    const frameInner = getInsetPoints(outline, g.t);
-    if (!frameInner || frameInner.length < 3) return;
+    outline = cleanPolygon(outline);
+    const frameInner = cleanPolygon(getInsetPoints(outline, g.t));
+    if (frameInner.length < 3) return;
+
     ctx.save();
     traceShape(type, x, y, fw, fh, g.t);
     ctx.clip();
+
     for (let r = 0; r < boundsY.length - 1; r++) {
       for (let c = 0; c < boundsX.length - 1; c++) {
         const rowTop = boundsY[r], rowBottom = boundsY[r + 1];
@@ -3064,24 +3334,32 @@
         const top = inner.y + rowTop * inner.h + (r > 0 && edges.top ? mullionWidth / 2 : 0);
         const bottom = inner.y + rowBottom * inner.h - (r < horizontal.length && edges.bottom ? mullionWidth / 2 : 0);
         if (right - left <= 0 || bottom - top <= 0) continue;
+
         const rect = { left, right, top, bottom };
         const pane = clipPolygon(frameInner, left, top, right, bottom);
-        if (!polygonPath(pane)) continue;
+        if (pane.length < 3 || !polygonPath(pane)) continue;
+
         ctx.fillStyle = '#fff';
         ctx.fill();
         ctx.strokeStyle = '#111';
         ctx.lineWidth = 0.7;
         strokePaneEdges(pane, rect, edges);
+
+        // نوار شیشه با چندضلعی تمیز و رأس‌های یکتا ساخته می‌شود؛
+        // این کار مانع پرش یا صفر شدن نوار در اضلاع مورب می‌شود.
         const glass = getInsetPointsSelective(pane, glassBorder, rect, edges);
-        if (!polygonPath(glass)) continue;
+        if (glass.length < 3 || !polygonPath(glass)) continue;
+
         ctx.fillStyle = state.glassColor || '#8bd9f7';
         ctx.fill();
         ctx.strokeStyle = '#111';
         ctx.lineWidth = 0.7;
         strokePaneEdges(glass, rect, edges);
+
         ctx.beginPath();
         for (let i = 0; i < pane.length; i++) {
-          const a = pane[i], b = pane[(i + 1) % pane.length], q = glass[i];
+          const a = pane[i], b = pane[(i + 1) % pane.length];
+          const q = glass[i];
           if (!q) continue;
           const onLeft = Math.abs(a.x - rect.left) < 0.75 && Math.abs(b.x - rect.left) < 0.75;
           const onRight = Math.abs(a.x - rect.right) < 0.75 && Math.abs(b.x - rect.right) < 0.75;
@@ -3095,6 +3373,7 @@
         ctx.stroke();
       }
     }
+
     if (state.selectedPart === 'glass') {
       ctx.setLineDash([]);
       ctx.strokeStyle = '#1672f9';
@@ -5275,6 +5554,7 @@
     const closeButton = modal?.querySelector('.wd-3d-close-btn');
     const themeButton = document.getElementById('wd3DThemeToggle');
     const floorButton = document.getElementById('wd3DFloorToggle');
+    const fullscreenButton = document.getElementById('wd3DFullscreenToggle');
     if (!openButton || !modal || !closeButton) {
       console.error('دکمه یا مدال سه‌بعدی پیدا نشد.');
       return;
@@ -5689,7 +5969,31 @@
       floorButton.setAttribute('aria-label', label);
     });
 
+    function set3DFullscreen(enabled) {
+      const isFullscreen = !!enabled;
+      const canvas3D = document.getElementById('3d');
+      const actions = modal.querySelector('.wd-3d-modal-actions');
+      canvas3D?.classList.toggle('wd-3d-canvas-fullscreen', isFullscreen);
+      actions?.classList.toggle('wd-3d-actions-fullscreen', isFullscreen);
+      if (fullscreenButton) {
+        const icon = fullscreenButton.querySelector('i');
+        if (icon) icon.className = isFullscreen ? 'ti ti-minimize' : 'ti ti-maximize';
+        fullscreenButton.title = isFullscreen ? 'بازگشت کانواس به مدال' : 'تمام‌صفحه کردن کانواس';
+        fullscreenButton.setAttribute('aria-label', fullscreenButton.title);
+        fullscreenButton.setAttribute('aria-pressed', String(isFullscreen));
+      }
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => window.resize3D?.());
+      });
+    }
+
+    fullscreenButton?.addEventListener('click', () => {
+      const canvas3D = document.getElementById('3d');
+      set3DFullscreen(!canvas3D?.classList.contains('wd-3d-canvas-fullscreen'));
+    });
+
     function open3DModal() {
+      set3DFullscreen(false);
       modal.style.display = 'flex';
       modal.style.position = 'fixed';
       modal.style.inset = '0';
@@ -5704,6 +6008,7 @@
       });
     }
     function close3DModal() {
+      set3DFullscreen(false);
       modal.style.display = 'none';
       modal.setAttribute('aria-hidden', 'true');
     }
@@ -5716,7 +6021,11 @@
     });
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && modal.style.display !== 'none') {
-        close3DModal();
+        if (document.getElementById('3d')?.classList.contains('wd-3d-canvas-fullscreen')) {
+          set3DFullscreen(false);
+        } else {
+          close3DModal();
+        }
       }
     });
   });
