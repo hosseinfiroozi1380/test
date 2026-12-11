@@ -2883,3 +2883,77 @@ dialog#mullionDialog, dialog#otherDialog {
     height: 36px;
   }
 }
+
+
+/* پیام سیستم: کل کارت از مرکز صفحه کوچک به بزرگ وارد می‌شود */
+.wd-system-message {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483647 !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 16px !important;
+  direction: rtl;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: none !important;
+  transform: none !important;
+  background: transparent !important;
+  animation: none !important;
+}
+.wd-system-message.show { opacity: 1 !important; visibility: visible !important; }
+.wd-system-message-box {
+  position: relative !important;
+  width: min(520px, calc(100vw - 32px)) !important;
+  min-width: 0 !important;
+  max-width: 520px !important;
+  pointer-events: none !important;
+  transform-origin: center center !important;
+  animation: wdMessageCardZoomIn .48s cubic-bezier(.2,.85,.25,1.15) both !important;
+  box-shadow: 0 20px 65px rgba(15, 30, 55, .22), 0 4px 18px rgba(15, 30, 55, .10) !important;
+}
+.wd-system-message.is-hiding .wd-system-message-box {
+  animation: wdMessageCardZoomOut .28s ease-in both !important;
+}
+/* آیکون پیام نمایش داده شود؛ فقط موج متحرک دور آیکون حذف شود */
+.wd-system-message-icon {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.wd-message-ring {
+  display: none !important;
+  animation: none !important;
+}
+
+@keyframes wdMessageCardZoomIn {
+  0% { opacity: 0; transform: scale(.52); }
+  72% { opacity: 1; transform: scale(1.045); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes wdMessageCardZoomOut {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(.72); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wd-system-message-box, .wd-system-message.is-hiding .wd-system-message-box,
+  }
+
+
+/* چرخش ملایم خود آیکون: ۱۵ درجه راست، ۱۵ درجه چپ، سپس بازگشت به صفر */
+.wd-system-message-icon > span {
+  transform-origin: center center;
+  animation: wdMessageIconTilt 0.62s ease-in-out 0.18s 1 both !important;
+}
+
+@keyframes wdMessageIconTilt {
+  0%   { transform: rotate(0deg); }
+  30%  { transform: rotate(15deg); }
+  65%  { transform: rotate(-15deg); }
+  100% { transform: rotate(0deg); }
+}
