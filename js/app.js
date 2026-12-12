@@ -84,6 +84,9 @@
     octagon: 'هشت‌ضلعی'
   };
   const dimensionLabels = [];
+  // لمسِ بازکننده فرم نباید بعد از جابه‌جایی صفحه روی دکمه‌های خود فرم کلیک کند.
+  let suppressDimensionOpeningClick = false;
+  let suppressDimensionOpeningClickTimer = null;
   function openDimensionEditor(type, index = null, value = 0) {
     let dialog = $('dimensionDialog');
     if (!dialog) {
@@ -218,10 +221,27 @@
     pinchStart = null;
     state.drag = null;
     if (!dialog.open) {
+      suppressDimensionOpeningClick = true;
+      if (suppressDimensionOpeningClickTimer) clearTimeout(suppressDimensionOpeningClickTimer);
+      suppressDimensionOpeningClickTimer = setTimeout(() => {
+        suppressDimensionOpeningClick = false;
+        suppressDimensionOpeningClickTimer = null;
+      }, 800);
       dialog.showModal();
     }
     $('dimensionValue').focus();
   }
+  // در موبایل ممکن است کلیکِ ناشی از همان لمس، پس از باز شدن فرم به دکمه لغو برسد.
+  // آن کلیک فقط یک‌بار در مرحله capture خنثی می‌شود؛ لمس بعدی کاربر عادی است.
+  document.addEventListener('click', function (e) {
+    if (!suppressDimensionOpeningClick || e.detail === 0) return;
+    suppressDimensionOpeningClick = false;
+    if (suppressDimensionOpeningClickTimer) clearTimeout(suppressDimensionOpeningClickTimer);
+    suppressDimensionOpeningClickTimer = null;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+  }, true);
   document.addEventListener('click', function (e) {
     const dialog = $('dimensionDialog');
     if (dialog?.open && e.target === dialog) {
@@ -244,6 +264,11 @@
   const fa = n => String(Math.round(n)).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
   // اندازه‌های خطوط آبی فقط با گام‌های ۵ سانتی‌متر نمایش داده می‌شوند.
   const roundDimensionToFive = value => Math.max(0, Math.round((Number(value || 0) + 1e-7) / 5) * 5);
+  // در موبایل، اندازه نوشته‌ها و اجزای اندازه‌گذاری با بزرگ‌شدن عرض یا ارتفاع کوچک می‌شود.
+  // در اندازه ۱۰۰۰×۱۰۰۰ مقدار پایه بدون تغییر می‌ماند.
+  const getMobileDimensionScale = isMobile => isMobile
+    ? Math.max(0.55, Math.sqrt(1000 / Math.max(1000, Number(state.width) || 1000, Number(state.height) || 1000)))
+    : 1;
   const clone = value => JSON.parse(JSON.stringify(value));
   function snapshot() {
     return {
@@ -1440,7 +1465,7 @@
           ctx.lineTo(x + fw, my);
           ctx.stroke();
           ctx.fillStyle = '#1672f9';
-          ctx.font = `${state.dimensionFontWeight} ${Math.max(16, state.dimensionFontSize * g.scale)}px ${state.dimensionFontFamily}`;
+          ctx.font = `${state.dimensionFontWeight} ${Math.max(g.w <= 600 ? 9 : 16, state.dimensionFontSize * g.scale * getMobileDimensionScale(g.w <= 600))}px ${state.dimensionFontFamily}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           // اندازه‌ها فقط از عرض کل گرفته می‌شوند و هیچ‌وقت منفی نمایش داده نمی‌شوند.
@@ -1462,7 +1487,7 @@
           ctx.lineTo(mx, y + fh);
           ctx.stroke();
           ctx.fillStyle = '#1672f9';
-          ctx.font = `${state.dimensionFontWeight} ${Math.max(16, state.dimensionFontSize * g.scale)}px ${state.dimensionFontFamily}`;
+          ctx.font = `${state.dimensionFontWeight} ${Math.max(g.w <= 600 ? 9 : 16, state.dimensionFontSize * g.scale * getMobileDimensionScale(g.w <= 600))}px ${state.dimensionFontFamily}`;
           ctx.textBaseline = 'middle';
           ctx.textAlign = 'left';
           // اندازه‌ها فقط از ارتفاع کل گرفته می‌شوند و هیچ‌وقت منفی نمایش داده نمی‌شوند.
@@ -1524,7 +1549,7 @@
         ctx.strokeStyle = '#1672f9';
         ctx.lineWidth = 2;
         ctx.setLineDash([]);
-        ctx.font = `${state.dimensionFontWeight} ${Math.max(16, state.dimensionFontSize * g.scale)}px ${state.dimensionFontFamily}`;
+        ctx.font = `${state.dimensionFontWeight} ${Math.max(g.w <= 600 ? 9 : 16, state.dimensionFontSize * g.scale * getMobileDimensionScale(g.w <= 600))}px ${state.dimensionFontFamily}`;
         // پس‌زمینهٔ مولین سراسری مثل پیش‌نمایش بقیه مولین‌ها شیشه‌ای و آبیِ نیمه‌شفاف است.
         ctx.fillStyle = 'rgba(22,114,249,.18)';
         ctx.textBaseline = 'middle';
@@ -1573,7 +1598,7 @@
       ctx.fillStyle = 'rgba(22,114,249,.18)';
       ctx.lineWidth = 2;
       ctx.setLineDash([]);
-      const fontSize = Math.max(16, state.dimensionFontSize * g.scale);
+      const fontSize = Math.max(g.w <= 600 ? 9 : 16, state.dimensionFontSize * g.scale * getMobileDimensionScale(g.w <= 600));
       ctx.font = `${state.dimensionFontWeight} ${fontSize}px ${state.dimensionFontFamily}`;
       ctx.fillStyle = '#1672f9';
       ctx.textBaseline = 'middle';
@@ -3584,39 +3609,42 @@
     const color = document.body.classList.contains('dark-theme') ? '#FFFFFF' : '#000000';
     const size = Math.max(10, Math.min(14, inner.w * 0.035));
     const isMobile = g.w <= 600;
-    const widthOffset = isMobile ? 48 : 60;
-    const heightOffset = isMobile ? 48 : 60;
-    const widthGap = 22.5;
-    const heightGap = 22.5;
+    const measureScale = getMobileDimensionScale(isMobile);
+    const widthOffset = (isMobile ? 48 : 60) * measureScale;
+    const heightOffset = (isMobile ? 48 : 60) * measureScale;
+    const widthGap = 22.5 * measureScale;
+    const heightGap = 22.5 * measureScale;
+    const labelSize = 18 * measureScale;
+    const tickSize = 10 * measureScale;
     ctx.save();
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = measureScale;
     ctx.setLineDash([]);
     function drawWidth(x1, x2, yy, value, type = 'width', index = null) {
       const mid = (x1 + x2) / 2;
       const gap = Math.min((x2 - x1) / 2, widthGap);
       line(x1, yy, mid - gap, yy);
       line(mid + gap, yy, x2, yy);
-      line(x1, yy - 10, x1, yy + 10);
-      line(x2, yy - 10, x2, yy + 10);
-      dimensionText(String(value), mid, yy, 18, type, index);
+      line(x1, yy - tickSize, x1, yy + tickSize);
+      line(x2, yy - tickSize, x2, yy + tickSize);
+      dimensionText(String(value), mid, yy, labelSize, type, index);
     }
     function drawHeight(yy1, yy2, xx, value, type = 'height', index = null) {
       const mid = (yy1 + yy2) / 2;
       const gap = Math.min((yy2 - yy1) / 2, heightGap);
       line(xx, yy1, xx, mid - gap);
       line(xx, mid + gap, xx, yy2);
-      line(xx - 10, yy1, xx + 10, yy1);
-      line(xx - 10, yy2, xx + 10, yy2);
+      line(xx - tickSize, yy1, xx + tickSize, yy1);
+      line(xx - tickSize, yy2, xx + tickSize, yy2);
       ctx.save();
-      ctx.translate(xx - 15, mid);
+      ctx.translate(xx - 15 * measureScale, mid);
       ctx.rotate(-Math.PI / 2);
-      text(String(value), 0, 16, 18);
+      text(String(value), 0, 16 * measureScale, labelSize);
       ctx.restore();
       dimensionLabels.push({
-        x: xx - 15, y: mid, type, index,
-        value: Number(value), radius: 20
+        x: xx - 15 * measureScale, y: mid, type, index,
+        value: Number(value), radius: 20 * measureScale
       });
     }
     // فریم اصلی
@@ -3632,15 +3660,15 @@
       const sideWidth = state.sideFrames[0].width;
       const sideHeight = state.sideFrames[0].height;
       drawWidth(s.x, s.x + s.fw, s.y + s.fh + widthOffset, sideWidth);
-      drawHeight(s.y, s.y + s.fh, s.x + s.fw + (isMobile ? 24 : 40), sideHeight);
+      drawHeight(s.y, s.y + s.fh, s.x + s.fw + (isMobile ? 24 * measureScale : 40), sideHeight);
       // اندازه پروفیل رابط تک‌خطی بین دو فریم
       const connectorWidth = Number(state.sideFrames[0].connectorWidth) || 78;
       if (s.direction === 'right') {
         const c = s.connector;
-        drawWidth(c.x, c.x + c.w, c.y - (isMobile ? 18 : 24), connectorWidth, 'connectorWidth');
+        drawWidth(c.x, c.x + c.w, c.y - (isMobile ? 18 * measureScale : 24), connectorWidth, 'connectorWidth');
       } else if (s.direction === 'bottom') {
         const c = s.connector;
-        drawHeight(c.y, c.y + c.h, c.x + c.w + (isMobile ? 18 : 24), connectorWidth, 'connectorWidth');
+        drawHeight(c.y, c.y + c.h, c.x + c.w + (isMobile ? 18 * measureScale : 24), connectorWidth, 'connectorWidth');
       }
     }
     // موقعیت مولین‌های داخل شیشه لنگه بازشو را به همان اندازه‌گذاری بیرونی اضافه می‌کنیم.
@@ -3689,7 +3717,7 @@
       .sort((a, b) => a - b)
       .filter((v, i, arr) => i === 0 || Math.abs(v - arr[i - 1]) > 0.002);
     if (verticalBounds.length > 2) {
-      const columnY = side?.direction === 'bottom' ? y - (isMobile ? 22 : 30) : y + fh + (isMobile ? 22 : 30);
+      const columnY = side?.direction === 'bottom' ? y - (isMobile ? 22 * measureScale : 30) : y + fh + (isMobile ? 22 * measureScale : 30);
       const columnValues = distributeRoundedDimensions(verticalBounds, state.width);
       verticalBounds.slice(0, -1).forEach((b, i) => {
         const r = verticalBounds[i + 1];
@@ -3708,7 +3736,7 @@
       .sort((a, b) => a - b)
       .filter((v, i, arr) => i === 0 || Math.abs(v - arr[i - 1]) > 0.002);
     if (horizontalBounds.length > 2) {
-      const rowX = x - (isMobile ? 22 : (side?.direction === 'bottom' ? 15 : 30));
+      const rowX = x - (isMobile ? 22 * measureScale : (side?.direction === 'bottom' ? 15 : 30));
       const rowValues = distributeRoundedDimensions(horizontalBounds, state.height);
       horizontalBounds.slice(0, -1).forEach((b, i) => {
         const next = horizontalBounds[i + 1];
@@ -4873,8 +4901,15 @@
         : { ...found };
       state.panelHighlight = selectedType === 'panel';
       state.panelNeedsClick = false;
-      state.selectedPart = selectedType === 'mullion' || selectedType === 'horizontalMullion'
-        ? selectedType : null;
+      // حالت انتخاب فریم و شیشه در لمس موبایل مانند کلیک دسکتاپ حفظ می‌شود.
+      // فریم بازشو باید خطوط فارسی‌بُر ۴۵ درجه و مرز آبی را نمایش دهد.
+      state.selectedPart = found.type === 'openingGlass'
+        ? 'glass'
+        : found.type === 'openingFrame'
+          ? 'openingFrame'
+          : selectedType === 'mullion' || selectedType === 'horizontalMullion'
+            ? selectedType
+            : null;
       state.tool = 'select';
       renderSettings();
       pendingTouchDrag = {
