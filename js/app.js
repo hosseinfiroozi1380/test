@@ -30,7 +30,7 @@
     openDirection: 'left', openingType: 'single',
     selected: null, tool: 'select', nextId: 1,
     history: [], future: [], drag: null,
-    frame: 60, sashFrame: 70, mullionWidth: 50, glassBorder: 17.5,
+    frame: 60, sashFrame: 70, mullionWidth: 50, glassBorder: 20,
     frameType: 'فریم معمولی',
     frameRekoub: 'خیر',
     mullionType: 'مولین اصلی',
@@ -266,9 +266,12 @@
   const roundDimensionToFive = value => Math.max(0, Math.round((Number(value || 0) + 1e-7) / 5) * 5);
   // در موبایل، اندازه نوشته‌ها و اجزای اندازه‌گذاری با بزرگ‌شدن عرض یا ارتفاع کوچک می‌شود.
   // در اندازه ۱۰۰۰×۱۰۰۰ مقدار پایه بدون تغییر می‌ماند.
-  const getMobileDimensionScale = isMobile => isMobile
-    ? Math.max(0.55, Math.sqrt(1000 / Math.max(1000, Number(state.width) || 1000, Number(state.height) || 1000)))
-    : 1;
+  const getMobileDimensionScale = isMobile => {
+    if (!isMobile) return 1;
+    const width = Math.max(200, Number(state.width) || 1000);
+    const height = Math.max(200, Number(state.height) || 1000);
+    return Math.max(0.55, Math.min(1.8, Math.sqrt(1000000 / (width * height))));
+  };
   const clone = value => JSON.parse(JSON.stringify(value));
   function snapshot() {
     return {
@@ -421,20 +424,17 @@
       landscapePadY: Math.min(82, Math.max(58, h * .18))
     };
 
-    // انتخاب تنظیمات فقط برای دستگاه فعلی
     const padX = isMobile
       ? (isLandscapeMobile ? mobileSettings.landscapePadX : mobileSettings.portraitPadX)
       : desktopSettings.padX;
-
     const padY = isMobile
       ? (isLandscapeMobile ? mobileSettings.landscapePadY : mobileSettings.portraitPadY)
       : desktopSettings.padY;
-
     const scaleFactor = isMobile
       ? (isLandscapeMobile ? mobileSettings.landscapeScaleFactor : mobileSettings.portraitScaleFactor)
       : desktopSettings.scaleFactor;
+
     const side = state.sideFrames[0] || null;
-    // عرض پروفیل رابط بین فریم اصلی و فریم کناری
     const gap = side ? (Number(side.connectorWidth) || 78) : 0;
     const totalWidth = side
       ? side.direction === 'right'
@@ -446,56 +446,79 @@
         ? state.height + gap + side.height
         : Math.max(state.height, side.height)
       : state.height;
+
+    // در موبایل عرض نمایشی فریم همیشه معادل عرض مرجع ۱۰۰۰ می‌ماند.
+    // تغییر عدد عرض فقط نسبت ارتفاع نمایشی را تغییر می‌دهد.
+    const mobileUnit = isMobile
+      ? 1000 / Math.max(1, Number(state.width) || 1000)
+      : 1;
+    const displayTotalWidth = totalWidth * mobileUnit;
+    const displayTotalHeight = totalHeight * mobileUnit;
+
     const fitScale = Math.min(
-      (w - padX * 2) / (totalWidth + (isMobile ? 0 : 30)),
-      (h - padY * 2) / (totalHeight + (isMobile ? 0 : 30))
+      (w - padX * 2) / (displayTotalWidth + (isMobile ? 0 : 30)),
+      (h - padY * 2) / (displayTotalHeight + (isMobile ? 0 : 30))
     );
-    // محاسبه لنگر چپ فقط برای موبایل؛ دسکتاپ مستقل از این محاسبه است.
+    // در موبایل، فریم با افزایش عرض از ۱۰۰۰ تا ۲۰۰۰ کمی بزرگ‌تر می‌شود؛
+    // از عرض ۲۰۰۰ تا ۶۰۰۰ اندازهٔ نمایشی ثابت می‌ماند.
+    const mobileFrameScale = isMobile
+      ? 1 + (Math.min(2000, Math.max(1000, Number(state.width) || 1000)) - 1000) / 1000 * 0.15
+      : 1;
     const oldScale = isMobile
-      ? Math.max(.01, fitScale * state.zoom * 0.88)
+      ? Math.max(.01, fitScale * state.zoom * 0.88 * mobileFrameScale)
       : 0;
     const leftAnchorX = isMobile
-      ? (w - totalWidth * oldScale) / 2
+      ? (w - displayTotalWidth * oldScale) / 2
       : 0;
 
-    // مقیاس نهایی با تنظیمات جداگانه دستگاه انتخاب‌شده محاسبه می‌شود.
-    const scale = Math.max(.01, fitScale * scaleFactor * state.zoom);
-    const fw = state.width * scale;
-    const fh = state.height * scale;
-    const groupX = (isMobile ? leftAnchorX : (w - totalWidth * scale) / 2) + (state.panX || 0);
-    const groupY = (h - totalHeight * scale) / 2 + (state.panY || 0);
+    const scale = Math.max(.01, fitScale * scaleFactor * state.zoom * mobileFrameScale);
+    const fw = state.width * mobileUnit * scale;
+    const fh = state.height * mobileUnit * scale;
+    const currentWidth = Number(state.width) || 1000;
+
+const mobileWidthShiftX = isMobile
+  ? Math.min(15, Math.abs(currentWidth - 1000) * 0.02)
+  : 0;
+
+const groupX =
+  (isMobile ? leftAnchorX : (w - totalWidth * scale) / 2)
+  + (state.panX || 0)
+  - mobileWidthShiftX;
+    const groupY = (h - displayTotalHeight * scale) / 2 + (state.panY || 0);
     const x = groupX + (side && side.direction === 'bottom'
-      ? (totalWidth - state.width) * scale / 2 : 0);
+      ? (displayTotalWidth - state.width * mobileUnit) * scale / 2 : 0);
     const y = groupY + (side && side.direction === 'right'
-      ? (totalHeight - state.height) * scale / 2 : 0);
+      ? (displayTotalHeight - state.height * mobileUnit) * scale / 2 : 0);
+
+    const profileScale = getMobileDimensionScale(isMobile);
     return {
-      w, h, scale, x, y, fw, fh,
-      t: Math.max(1, state.frame * scale),
+      w, h, scale, x, y, fw, fh, profileScale,
+      t: Math.max(1, state.frame * scale * profileScale),
       side: side ? {
         direction: side.direction,
         x: side.direction === 'right'
-          ? x + fw + gap * scale
-          : groupX + (totalWidth - side.width) * scale / 2,
+          ? x + fw + gap * mobileUnit * scale
+          : groupX + (displayTotalWidth - side.width * mobileUnit) * scale / 2,
         y: side.direction === 'bottom'
-          ? y + fh + gap * scale
-          : groupY + (totalHeight - side.height) * scale / 2,
-        fw: side.width * scale,
-        fh: side.height * scale,
-        t: Math.max(1, state.frame * scale),
+          ? y + fh + gap * mobileUnit * scale
+          : groupY + (displayTotalHeight - side.height * mobileUnit) * scale / 2,
+        fw: side.width * mobileUnit * scale,
+        fh: side.height * mobileUnit * scale,
+        t: Math.max(1, state.frame * scale * profileScale),
         scale,
         connector: {
           x: side.direction === 'right'
             ? x + fw
-            : groupX + (totalWidth - side.width) * scale / 2,
+            : groupX + (displayTotalWidth - side.width * mobileUnit) * scale / 2,
           y: side.direction === 'bottom'
             ? y + fh
-            : groupY + (totalHeight - side.height) * scale / 2,
+            : groupY + (displayTotalHeight - side.height * mobileUnit) * scale / 2,
           w: side.direction === 'right'
-            ? gap * scale
-            : side.width * scale,
+            ? gap * mobileUnit * scale
+            : side.width * mobileUnit * scale,
           h: side.direction === 'bottom'
-            ? gap * scale
-            : side.height * scale
+            ? gap * mobileUnit * scale
+            : side.height * mobileUnit * scale
         }
       } : null
     };
@@ -607,7 +630,7 @@
     const rightPos = rightM ? rightM.pos : 1;
     const topPos = topM ? topM.pos : 0;
     const bottomPos = bottomM ? bottomM.pos : 1;
-    const mw = Math.max(3, state.mullionWidth * geom().scale);
+    const mw = Math.max(3, state.mullionWidth * geom().scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
     // مرز بازشو نیز از مرکز جدید مولین پیروی می‌کند تا قاب پنجره/در با مولین فاصله نگیرد.
     const startX = leftM ? x + leftPos * fw + mw * 0.3 : x + t * 0.98;
     const endX = rightM ? x + rightPos * fw - mw * 0.3 : x + fw - t * 0.98;
@@ -627,7 +650,7 @@
     for (let i = state.openings.length - 1; i >= 0; i--) {
       const o = state.openings[i];
       const b = getOpeningBounds(o, inner);
-      const ft = Math.max(1, state.sashFrame * (o.isDoor ? 1.45 : 1) * scale);
+      const ft = Math.max(1, state.sashFrame * (o.isDoor ? 1.45 : 1) * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
       const overlap = Math.min(3, ft * 0.15);
       const x = b.x - (!b.leftM ? overlap : 0);
       const y = b.y - (!b.topM ? overlap : 0);
@@ -753,7 +776,7 @@
       (Number.isFinite(m[oldLast]) ? Number(m[oldLast]) : 1);
     const inner = getInner();
     const g = geom();
-    const halfRatio = Math.max(3, state.mullionWidth * g.scale) / 2 /
+    const halfRatio = Math.max(3, state.mullionWidth * g.scale * (g.profileScale || 1)) / 2 /
       Math.max(1, vertical ? inner.h : inner.w);
     let low, high;
     if (first <= last) {
@@ -1267,7 +1290,7 @@
     const s = g.side;
     if (!s) return;
     const { x, y, fw, fh, t } = s;
-    const border = Math.max(1, state.glassBorder * s.scale);
+    const border = Math.max(1, state.glassBorder * s.scale * (s.profileScale || 1));
     const inner = {
       x: x + t,
       y: y + t,
@@ -1295,7 +1318,7 @@
     ctx.strokeRect(inner.x, inner.y, inner.w, inner.h);
     const vertical = [...(s.mullions || [])].sort((a, b) => a.pos - b.pos);
     const horizontal = [...(s.horizontalMullions || [])].sort((a, b) => a.pos - b.pos);
-    const mw = Math.max(3, state.mullionWidth * s.scale);
+    const mw = Math.max(3, state.mullionWidth * s.scale * (s.profileScale || 1));
     const xs = [0, ...vertical.map(m => m.pos), 1];
     const ys = [0, ...horizontal.map(m => m.pos), 1];
     for (let r = 0; r < ys.length - 1; r++) {
@@ -1381,7 +1404,7 @@
         const pos = vertical
           ? (p.x - inner.x) / Math.max(1, inner.w)
           : (p.y - inner.y) / Math.max(1, inner.h);
-        const mw = Math.max(3, state.mullionWidth * g.scale);
+        const mw = Math.max(3, state.mullionWidth * g.scale * (g.profileScale || 1));
         const leftM = cell.leftId == null ? null : state.mullions.find(m => m.id === cell.leftId);
         const rightM = cell.rightId == null ? null : state.mullions.find(m => m.id === cell.rightId);
         const topM = cell.topId == null ? null : state.horizontalMullions.find(m => m.id === cell.topId);
@@ -1441,7 +1464,7 @@
         // پیش‌نمایش مولین‌های ۲ و ۳: از مرز داخلی فریم تا مرز داخلی فریم
         const cell = getCellAt(gp);
         const vertical = state.tool === 'mullion';
-        const mw = Math.max(3, state.mullionWidth * g.scale);
+        const mw = Math.max(3, state.mullionWidth * g.scale * (g.profileScale || 1));
         const leftM = cell.leftId == null ? null : state.mullions.find(m => m.id === cell.leftId);
         const rightM = cell.rightId == null ? null : state.mullions.find(m => m.id === cell.rightId);
         const topM = cell.topId == null ? null : state.horizontalMullions.find(m => m.id === cell.topId);
@@ -1479,7 +1502,7 @@
         const pos = vertical
           ? (p.x - inner.x) / Math.max(1, inner.w)
           : (p.y - inner.y) / Math.max(1, inner.h);
-        const mw = Math.max(3, state.mullionWidth * g.scale);
+        const mw = Math.max(3, state.mullionWidth * g.scale * (g.profileScale || 1));
         ctx.save();
         ctx.strokeStyle = '#1672f9';
         ctx.lineWidth = 2;
@@ -1542,9 +1565,9 @@
         const bottomJoin = movingMullion?.bottomId == null ? null : state.horizontalMullions.find(m => m.id === movingMullion.bottomId);
         // انتهای پیش‌نمایش دقیقاً روی لبهٔ فریم/مولین مجاور قرار می‌گیرد.
         const mx = x + d.previewPos * fw;
-        const y1 = topJoin ? y + topJoin.pos * fh + Math.max(3, state.mullionWidth * g.scale) / 2 : inner.y;
-        const y2 = bottomJoin ? y + bottomJoin.pos * fh - Math.max(3, state.mullionWidth * g.scale) / 2 : inner.y + inner.h;
-        const mw = Math.max(3, state.mullionWidth * g.scale);
+        const y1 = topJoin ? y + topJoin.pos * fh + Math.max(3, state.mullionWidth * g.scale * (g.profileScale || 1)) / 2 : inner.y;
+        const y2 = bottomJoin ? y + bottomJoin.pos * fh - Math.max(3, state.mullionWidth * g.scale * (g.profileScale || 1)) / 2 : inner.y + inner.h;
+        const mw = Math.max(3, state.mullionWidth * g.scale * (g.profileScale || 1));
         ctx.fillStyle = 'rgba(22,114,249,.18)';
         ctx.fillRect(mx - mw / 2, y1, mw, y2 - y1);
         ctx.strokeRect(mx - mw / 2 + 1, y1 + 1, Math.max(0, mw - 2), Math.max(0, y2 - y1 - 2));
@@ -1581,7 +1604,7 @@
         if (opening) {
           const ob = getOpeningBounds(opening, inner);
           const scale = g.scale || 1;
-          const ft = Math.max(1, state.sashFrame * (opening.isDoor ? 1.45 : 1) * scale);
+          const ft = Math.max(1, state.sashFrame * (opening.isDoor ? 1.45 : 1) * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
           const overlap = Math.min(3, ft * 0.15);
           const ox = ob.x - (!ob.leftM ? overlap : 0);
           const oy = ob.y - (!ob.topM ? overlap : 0);
@@ -1592,7 +1615,7 @@
             fw: Math.max(1, ow - 2 * ft),
             fh: Math.max(1, oh - 2 * ft)
           };
-          const mw = Math.max(3, state.mullionWidth * scale);
+          const mw = Math.max(3, state.mullionWidth * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
           const vertical = d.axis === 'vertical';
           const list = vertical ? opening.mullions : opening.horizontalMullions;
           const other = vertical ? opening.horizontalMullions : opening.mullions;
@@ -1649,9 +1672,9 @@
         const rightJoin = movingMullion?.rightId == null ? null : state.mullions.find(m => m.id === movingMullion.rightId);
         // انتهای پیش‌نمایش افقی دقیقاً روی لبهٔ فریم/مولین مجاور قرار می‌گیرد.
         const my = y + d.previewPos * fh;
-        const x1 = leftJoin ? x + leftJoin.pos * fw + Math.max(3, state.mullionWidth * g.scale) / 2 : inner.x;
-        const x2 = rightJoin ? x + rightJoin.pos * fw - Math.max(3, state.mullionWidth * g.scale) / 2 : inner.x + inner.w;
-        const mh = Math.max(3, state.mullionWidth * g.scale);
+        const x1 = leftJoin ? x + leftJoin.pos * fw + Math.max(3, state.mullionWidth * g.scale * (g.profileScale || 1)) / 2 : inner.x;
+        const x2 = rightJoin ? x + rightJoin.pos * fw - Math.max(3, state.mullionWidth * g.scale * (g.profileScale || 1)) / 2 : inner.x + inner.w;
+        const mh = Math.max(3, state.mullionWidth * g.scale * (g.profileScale || 1));
         ctx.fillStyle = 'rgba(22,114,249,.18)';
         ctx.fillRect(x1, my - mh / 2, x2 - x1, mh);
         ctx.strokeRect(x1 + 1, my - mh / 2 + 1, Math.max(0, x2 - x1 - 2), Math.max(0, mh - 2));
@@ -1709,7 +1732,7 @@
       let oh = b.h;
       const ft = Math.max(
         1,
-        state.sashFrame * (o.isDoor ? 1.45 : 1) * hardwareScale
+        state.sashFrame * (o.isDoor ? 1.45 : 1) * hardwareScale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches)
       );
       const overlap = Math.min(3, ft * 0.15);
       if (!b.leftM) {
@@ -1724,7 +1747,7 @@
       if (!b.bottomM) oh += overlap;
       const glassBorder = Math.max(
         1,
-        state.glassBorder * hardwareScale
+        state.glassBorder * hardwareScale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches)
       );
       const glassY = oy + ft;
       const glassH = Math.max(0, oh - ft * 2);
@@ -1797,7 +1820,7 @@
 
   function drawMullions(g, inner, mullions = state.mullions, horizontalMullions = state.horizontalMullions) {
     const scale = g.scale || 1;
-    const mw = Math.max(3, state.mullionWidth * scale);
+    const mw = Math.max(3, state.mullionWidth * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
     // مرکز مولین اصلی با محل تقسیم‌بندی خط اندازه یکی می‌شود؛
     // ضخامت نوار و مختصات مولین‌های تو در تو بدون تغییر می‌ماند.
     const mullionCenterX = m => g.x + m.pos * g.fw;
@@ -1857,8 +1880,8 @@
 
   function drawPanels(g, inner) {
     const scale = g.scale || 1;
-    const glassBorder = Math.max(1, state.glassBorder * scale);
-    const mullionWidth = Math.max(3, state.mullionWidth * scale);
+    const glassBorder = Math.max(1, state.glassBorder * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
+    const mullionWidth = Math.max(3, state.mullionWidth * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
     const type = state.shape || 'rectangle';
     const isRectangle = type === 'rectangle';
     state.panels.forEach((panel, index) => {
@@ -1994,8 +2017,8 @@
     const cell = getCellAt(gp);
     if (!cell) return;
     const scale = g.scale || 1;
-    const glassBorder = Math.max(1, state.glassBorder * scale);
-    const mullionWidth = Math.max(3, state.mullionWidth * scale);
+    const glassBorder = Math.max(1, state.glassBorder * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
+    const mullionWidth = Math.max(3, state.mullionWidth * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
     const leftM = cell.leftId == null ? null : state.mullions.find(m => m.id === cell.leftId);
     const rightM = cell.rightId == null ? null : state.mullions.find(m => m.id === cell.rightId);
     const topM = cell.topId == null ? null : state.horizontalMullions.find(m => m.id === cell.topId);
@@ -2089,13 +2112,13 @@
   function getOpeningGlassBounds(opening, inner) {
     const b = getOpeningBounds(opening, inner);
     const scale = geom().scale || 1;
-    const ft = Math.max(1, state.sashFrame * (opening.isDoor ? 1.45 : 1) * scale);
+    const ft = Math.max(1, state.sashFrame * (opening.isDoor ? 1.45 : 1) * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
     const overlap = Math.min(3, ft * 0.15);
     const ox = b.x - (!b.leftM ? overlap : 0);
     const oy = b.y - (!b.topM ? overlap : 0);
     const ow = b.w + (!b.leftM ? overlap : 0) + (!b.rightM ? overlap : 0);
     const oh = b.h + (!b.topM ? overlap : 0) + (!b.bottomM ? overlap : 0);
-    const gb = Math.max(1, state.glassBorder * scale);
+    const gb = Math.max(1, state.glassBorder * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
     const gx = ox + ft + gb;
     const gy = oy + ft + gb;
     const gw = Math.max(0, ow - 2 * (ft + gb));
@@ -2106,7 +2129,7 @@
     const x = (p.x - bounds.x) / Math.max(1, bounds.w);
     const y = (p.y - bounds.y) / Math.max(1, bounds.h);
     const scale = geom().scale || 1;
-    const mullionWidth = Math.max(3, state.mullionWidth * scale);
+    const mullionWidth = Math.max(3, state.mullionWidth * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
     // هر مولین فقط در محدوده‌ای که به آن متصل است مرز گرید محسوب می‌شود.
     // در نتیجه مولین افقی گرید چپ، گرید راست را تقسیم نمی‌کند.
     const getRange = (m, axis) => {
@@ -2239,8 +2262,8 @@
   // نوارهای فارسی‌بُر کنار مولین؛ همین تابع برای فریم اصلی و فرزندان فریم پنجره/در استفاده می‌شود.
   function drawMullionBevelStrips(g, inner) {
     const scale = g.scale || 1;
-    const glassBorder = Math.max(1, state.glassBorder * scale);
-    const mullionWidth = Math.max(3, state.mullionWidth * scale);
+    const glassBorder = Math.max(1, state.glassBorder * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
+    const mullionWidth = Math.max(3, state.mullionWidth * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
     // نوار سفیدِ کنار مولین‌ها (زهوار/حاشیه شیشه)؛
     // این نوار جدا از بدنه مولین رسم می‌شود و سرِ چهارگوشه آن فارسی‌بُر ۴۵ درجه است.
     const bevel = glassBorder;
@@ -2360,8 +2383,8 @@
     const { x, y, fw, fh, t } = g;
     const type = state.shape || 'rectangle';
     const scale = g.scale || 1;
-    const glassBorder = Math.max(1, state.glassBorder * scale);
-    const mullionWidth = Math.max(3, state.mullionWidth * scale);
+    const glassBorder = Math.max(1, state.glassBorder * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
+    const mullionWidth = Math.max(3, state.mullionWidth * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
     const isRectangle = type === 'rectangle';
     ctx.save();
     ctx.lineJoin = 'miter';
@@ -2593,7 +2616,7 @@
       let oy = b.y;
       let ow = b.w;
       let oh = b.h;
-      const ft = Math.max(1, state.sashFrame * (o.isDoor ? 1.45 : 1) * scale);
+      const ft = Math.max(1, state.sashFrame * (o.isDoor ? 1.45 : 1) * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
       const overlap = Math.min(3, ft * 0.15);
       if (!b.leftM) {
         ox -= overlap;
@@ -2762,7 +2785,7 @@
     for (let i = 0; i < state.openings.length; i++) {
       const o = state.openings[i];
       const b = getOpeningBounds(o, inner);
-      const ft = Math.max(1, state.sashFrame * (o.isDoor ? 1.45 : 1) * scale);
+      const ft = Math.max(1, state.sashFrame * (o.isDoor ? 1.45 : 1) * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
       const overlap = Math.min(3, ft * 0.15);
       let ox = b.x, oy = b.y, ow = b.w, oh = b.h;
       if (!b.leftM) { ox -= overlap; ow += overlap; }
@@ -2770,10 +2793,10 @@
       if (!b.topM) { oy -= overlap; oh += overlap; }
       if (!b.bottomM) oh += overlap;
       if (!o.fixed) drawGuide(ox, oy, ow, oh, o.direction, ft, scale, o.openingType || 'single', !!o.isDoor);
-      const gx = ox + ft + Math.max(1, state.glassBorder * scale);
-      const gy = oy + ft + Math.max(1, state.glassBorder * scale);
-      const gw = Math.max(0, ow - 2 * (ft + Math.max(1, state.glassBorder * scale)));
-      const gh = Math.max(0, oh - 2 * (ft + Math.max(1, state.glassBorder * scale)));
+      const gx = ox + ft + Math.max(1, state.glassBorder * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
+      const gy = oy + ft + Math.max(1, state.glassBorder * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
+      const gw = Math.max(0, ow - 2 * (ft + Math.max(1, state.glassBorder * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches))));
+      const gh = Math.max(0, oh - 2 * (ft + Math.max(1, state.glassBorder * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches))));
     }
   }
   // پیش‌نمایش آبی پنجره و در، با همان ابعاد و گوشه‌های فارسی‌بُرِ فریم واقعی
@@ -2795,7 +2818,7 @@
     const o = { ...cell };
     const b = getOpeningBounds(o, inner);
     const scale = g.scale || 1;
-    const ft = Math.max(1, state.sashFrame * (isDoor ? 1.45 : 1) * scale);
+    const ft = Math.max(1, state.sashFrame * (isDoor ? 1.45 : 1) * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
     const overlap = Math.min(3, ft * 0.15);
     let ox = b.x, oy = b.y, ow = b.w, oh = b.h;
     if (!b.leftM) { ox -= overlap; ow += overlap; }
@@ -2817,7 +2840,7 @@
       const outerShape = getShapeOutlinePoints(state.shape, g.x, g.y, g.fw, g.fh, g.t - sashOverlap);
       const outer = clipPolygonToRect(outerShape, ox, oy, ox + ow, oy + oh);
       const sashInner = getInsetPoints(outer, ft);
-      const glassPoly = getInsetPoints(sashInner, Math.max(1, state.glassBorder * scale));
+      const glassPoly = getInsetPoints(sashInner, Math.max(1, state.glassBorder * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches)));
       if (outer.length < 3 || sashInner.length < 3 || glassPoly.length < 3) {
         ctx.restore();
         return;
@@ -2845,7 +2868,7 @@
       drawMiterJoints(outer, sashInner);
       drawMiterJoints(sashInner, glassPoly);
     } else {
-      const glassBorder = Math.max(1, state.glassBorder * scale);
+      const glassBorder = Math.max(1, state.glassBorder * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
       const glassX = ox + ft;
       const glassY = oy + ft;
       const glassW = Math.max(0, ow - ft * 2);
@@ -2915,7 +2938,7 @@
         const cell = getCellAt(gp);
         const vertical = state.tool === 'mullion' || state.tool === 'fullVerticalMullion';
         const scale = childG.scale || 1;
-        const mw = Math.max(3, state.mullionWidth * scale);
+        const mw = Math.max(3, state.mullionWidth * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
         const leftM = cell.leftId == null ? null : state.mullions.find(m => m.id === cell.leftId);
         const rightM = cell.rightId == null ? null : state.mullions.find(m => m.id === cell.rightId);
         const topM = cell.topId == null ? null : state.horizontalMullions.find(m => m.id === cell.topId);
@@ -4063,7 +4086,7 @@
     let found = null;
     withOpeningChildState(opening, g, inner, () => {
       const scale = g.scale || 1;
-      const mw = Math.max(3, state.mullionWidth * scale);
+      const mw = Math.max(3, state.mullionWidth * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
       for (let i = state.mullions.length - 1; i >= 0; i--) {
         const m = state.mullions[i];
         const x = g.x + m.pos * g.fw;
@@ -4086,7 +4109,7 @@
           return;
         }
       }
-      const gb = Math.max(1, state.glassBorder * scale);
+      const gb = Math.max(1, state.glassBorder * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
       for (let i = state.panels.length - 1; i >= 0; i--) {
         const panel = state.panels[i];
         const lm = state.mullions.find(m => m.id === panel.leftId);
@@ -4112,8 +4135,8 @@
     for (let i = state.openings.length - 1; i >= 0; i--) {
       const b = getOpeningBounds(state.openings[i], inner);
       const scale = g.scale || 1;
-      const ft = Math.max(1, state.sashFrame * (state.openings[i].isDoor ? 1.45 : 1) * scale);
-      const gb = Math.max(1, state.glassBorder * scale);
+      const ft = Math.max(1, state.sashFrame * (state.openings[i].isDoor ? 1.45 : 1) * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
+      const gb = Math.max(1, state.glassBorder * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
       const overlap = Math.min(3, ft * 0.15);
       const ox = b.x - (!b.leftM ? overlap : 0);
       const oy = b.y - (!b.topM ? overlap : 0);
@@ -4145,7 +4168,7 @@
       const mx = g.x + m.pos * g.fw;
       const range = getMullionRange(m, 'vertical');
       if (
-        Math.abs(p.x - mx) < Math.max(12, state.mullionWidth * g.scale) &&
+        Math.abs(p.x - mx) < Math.max(12, state.mullionWidth * g.scale * (g.profileScale || 1)) &&
         p.y >= inner.y + range.first * inner.h - 4 &&
         p.y <= inner.y + range.last * inner.h + 4
       ) return { type: 'mullion', index: i };
@@ -4167,8 +4190,8 @@
       const rm = state.mullions.find(m => m.id === panel.rightId);
       const tm = state.horizontalMullions.find(m => m.id === panel.topId);
       const bm = state.horizontalMullions.find(m => m.id === panel.bottomId);
-      const mw = Math.max(3, state.mullionWidth * (g.scale || 1));
-      const gb = Math.max(1, state.glassBorder * (g.scale || 1));
+      const mw = Math.max(3, state.mullionWidth * (g.scale || 1) * (g.profileScale || 1));
+      const gb = Math.max(1, state.glassBorder * (g.scale || 1) * (g.profileScale || 1));
       const left = (lm ? g.x + lm.pos * g.fw + mw / 2 : inner.x) + gb;
       const right = (rm ? g.x + rm.pos * g.fw - mw / 2 : inner.x + inner.w) - gb;
       const top = (tm ? g.y + tm.pos * g.fh + mw / 2 : inner.y) + gb;
@@ -5277,7 +5300,7 @@
       const b = opening && getOpeningBounds(opening, getInner());
       if (opening && b) {
         const scale = g.scale || 1;
-        const ft = Math.max(1, state.sashFrame * (opening.isDoor ? 1.45 : 1) * scale);
+        const ft = Math.max(1, state.sashFrame * (opening.isDoor ? 1.45 : 1) * scale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches));
         const ov = Math.min(3, ft * 0.15);
         const ox = b.x - (!b.leftM ? ov : 0), oy = b.y - (!b.topM ? ov : 0);
         const ow = b.w + (!b.leftM ? ov : 0) + (!b.rightM ? ov : 0);
