@@ -3014,3 +3014,165 @@ dialog#mullionDialog, dialog#otherDialog {
     min-width: 0 !important;
   }
 }
+
+@media (max-width: 700px), (orientation: landscape) and (pointer: coarse) {
+  html:not(.dark-theme) .mobile-category-tools .mobile-category-button {
+    border-radius: 0 !important;
+  }
+
+  .mobile-category-tools .mobile-category-button {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    min-width: 0 !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 9px !important;
+    background: #ffffff !important;
+    color: #202b40 !important;
+    font-family: var(--font) !important;
+    font-weight: 500 !important;
+    transition: background-color .18s ease, color .18s ease,
+                border-color .18s ease, box-shadow .18s ease !important;
+  }
+
+  .mobile-category-tools .mobile-category-button:hover,
+  .mobile-category-tools .mobile-category-button:focus-visible,
+  .mobile-category-tools .mobile-category-button:active {
+    background: #3478ed !important;
+    color: #ffffff !important;
+    box-shadow: 0 3px 10px rgba(25, 91, 207, .25) !important;
+    outline: none !important;
+  }
+
+  /* نوار دسته‌بندی بالای بوم در حالت تاریک */
+  html.dark-theme .mobile-category-tools .mobile-category-button {
+    background: #303d52 !important;
+    color: #e1e8f3 !important;
+    border-color: #465772 !important;
+    box-shadow: 0 2px 7px rgba(0, 0, 0, .18) !important;
+    border-radius: 0 !important;
+  }
+
+  html.dark-theme .mobile-category-tools .mobile-category-button:hover,
+  html.dark-theme .mobile-category-tools .mobile-category-button:focus-visible,
+  html.dark-theme .mobile-category-tools .mobile-category-button:active {
+    background: #3979ed !important;
+    color: #e1e8f3 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .28) !important;
+    outline: none !important;
+  }
+
+  /* دکمه‌های داخل پنجره‌های مولین، پنجره و سایر در حالت روشن */
+  html:not(.dark-theme) dialog.tool-dialog .modal-grid > .modal-tool {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    color: #526178 !important;
+    font-family: var(--font) !important;
+    font-weight: 500 !important;
+    transition: background-color .18s ease, color .18s ease,
+                border-color .18s ease, box-shadow .18s ease !important;
+  }
+
+  html:not(.dark-theme) dialog.tool-dialog .modal-grid > .modal-tool:hover,
+  html:not(.dark-theme) dialog.tool-dialog .modal-grid > .modal-tool:focus-visible,
+  html:not(.dark-theme) dialog.tool-dialog .modal-grid > .modal-tool:active {
+    background: #3478ed !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(25, 91, 207, .24) !important;
+    outline: none !important;
+  }
+
+  /* دکمه‌های داخل پنجره‌های مولین، پنجره و سایر در حالت تاریک */
+  html.dark-theme dialog.tool-dialog .modal-grid > .modal-tool {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    color: #e1e8f3 !important;
+    box-shadow: 0 2px 7px rgba(0, 0, 0, .18) !important;
+    font-family: var(--font) !important;
+    font-weight: 500 !important;
+    transition: background-color .18s ease, color .18s ease,
+                border-color .18s ease, box-shadow .18s ease !important;
+  }
+
+  html.dark-theme dialog.tool-dialog .modal-grid > .modal-tool:hover,
+  html.dark-theme dialog.tool-dialog .modal-grid > .modal-tool:focus-visible,
+  html.dark-theme dialog.tool-dialog .modal-grid > .modal-tool:active {
+    background: #3979ed !important;
+    color: #e1e8f3 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .28) !important;
+    outline: none !important;
+  }
+
+  /* آیکون‌های داخل دکمه‌ها در حالت هاور، رنگ متن را به ارث ببرند */
+  dialog.tool-dialog .modal-grid > .modal-tool i {
+    color: inherit !important;
+  }
+  dialog.tool-dialog .modal-grid > .modal-tool img {
+    opacity: .88 !important;
+  }
+}
+
+/* موبایل افقی: دکمه‌های دسته‌بندی از منوی چپ مخفی باشند؛ نوار بالای بوم باقی بماند */
+@media (orientation: landscape) and (pointer: coarse) {
+  .left-panel > .left-category-grid,
+  .left-panel > .category-button {
+    display: none !important;
+  }
+}
+
+/* پخش منظم دکمه‌های مدال سه‌بعدی در موبایل */
+@media (max-width: 520px) {
+  #myModal .wd-3d-modal-actions {
+    width: calc(100% - 16px);
+    max-width: calc(100% - 16px);
+    justify-content: space-between;
+    column-gap: 0;
+    row-gap: 8px;
+  }
+}
+
+
+@media (max-width: 520px) {
+  #myModal .wd-3d-modal-actions {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    align-items: center;
+    justify-items: center;
+    column-gap: 0;
+    row-gap: 8px;
+    width: calc(100% - 16px);
+    max-width: calc(100% - 16px);
+  }
+
+  #myModal .wd-3d-modal-actions button {
+    width: 35px;
+    max-width: 100%;
+    height: 35px;
+  }
+}
+/* فرم داخلی ویرایش و حذف آیتم‌های لیست */
+dialog.layer-action-dialog {
+  width: min(460px, calc(100vw - 30px));
+}
+.layer-action-dialog .wd-form-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.layer-action-confirm {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 2;
+}
+.layer-action-dialog .dialog-actions .danger {
+  background: #d94b4b;
+  border-color: #d94b4b;
+  color: #fff;
+}
+.layer-action-dialog .dialog-actions .danger:hover {
+  background: #bd3535;
+  border-color: #bd3535;
+}
+

@@ -1,14 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="60" height="60" aria-label="Two tall framed squares side by side">
-  <rect x="10" y="10" width="85" height="180" fill="white" stroke="#000" stroke-width="0.8"/>
-  <rect x="20" y="20" width="65" height="160" fill="#8acde8" stroke="#000" stroke-width="0.8"/>
-  <rect x="95" y="10" width="85" height="180" fill="white" stroke="#000" stroke-width="0.8"/>
-  <rect x="105" y="20" width="65" height="160" fill="#8acde8" stroke="#000" stroke-width="0.8"/>
-  <path d="M10 10 L20 20
-           M95 10 L85 20
-           M10 190 L20 180
-           M95 190 L85 180" fill="none" stroke="#000" stroke-width="0.8"/>
-  <path d="M95 10 L105 20
-           M180 10 L170 20
-           M95 190 L105 180
-           M180 190 L170 180" fill="none" stroke="#000" stroke-width="0.8"/>
+
+<svg xmlns="http://www.w3.org/2000/svg" width="419" height="416" viewBox="0 0 419 416">
+
+  <rect width="419" height="416" fill="#fff"/>
+
+  <g transform="translate(419 0) scale(-1 1)">
+
+    <!-- فریم اصلی سمت چپ -->
+    <path d="M9 8 H199 V408 H9 Z M40 40 V377 H168 V40 Z"
+          fill="#fff" fill-rule="evenodd"
+          stroke="#222" stroke-width="2.5"/>
+
+    <!-- فریم اصلی سمت راست -->
+    <path d="M220 8 H408 V408 H220 Z M251 40 V377 H377 V40 Z"
+          fill="#fff" fill-rule="evenodd"
+          stroke="#222" stroke-width="2.5"/>
+
+    <!-- خطوط فارسی بر فریم چپ -->
+    <g fill="none" stroke="#222" stroke-width="2.5">
+      <path d="M9 8 L40 40 M199 8 L168 40"/>
+      <path d="M9 408 L40 377 M199 408 L168 377"/>
+      <path d="M40 40 L49 49 M168 40 L160 49"/>
+      <path d="M40 377 L49 369 M168 377 L160 369"/>
+    </g>
+
+    <!-- خطوط فارسی بر فریم راست -->
+    <g fill="none" stroke="#222" stroke-width="2.5">
+      <path d="M220 8 L251 40 M408 8 L377 40"/>
+      <path d="M220 408 L251 377 M408 408 L377 377"/>
+      <path d="M251 40 L259 49 M377 40 L369 49"/>
+      <path d="M251 377 L259 369 M377 377 L369 369"/>
+    </g>
+
+    <!-- شیشه لنگه چپ -->
+    <rect x="49" y="49" width="111" height="320"
+          fill="#86d5ed" stroke="#222" stroke-width="2.5"/>
+
+    <!-- شیشه لنگه راست -->
+    <rect x="259" y="49" width="110" height="320"
+          fill="#86d5ed" stroke="#222" stroke-width="2.5"/>
+
+    <!-- مستطیل عمودی وسط تا سقف -->
+    <rect x="199" y="8" width="21" height="400"
+          fill="#fff" stroke="#222" stroke-width="2.5"/>
+
+  </g>
+
 </svg>

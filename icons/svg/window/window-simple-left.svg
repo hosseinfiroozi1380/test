@@ -1,13 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="60" height="60" aria-label="Preview rectangle diagonal left">
-  <rect x="10" y="10" width="180" height="180" fill="white" stroke="#000" stroke-width="0.8"/>
-  <rect x="20" y="20" width="160" height="160" fill="#8acde8" stroke="#000" stroke-width="0.8"/>
-  <rect x="10" y="80" width="14" height="40" fill="#555"/>
-  <rect x="180" y="25" width="8" height="20" rx="2" fill="#555"/>
-  <rect x="180" y="155" width="8" height="20" rx="2" fill="#555"/>
-  <path d="M10 10 L20 20
-             M190 10 L180 20
-             M10 190 L20 180
-             M190 190 L180 180" fill="none" stroke="#000" stroke-width="0.8"/>
-  <path d="M180 20 L24 100
-             M180 180 L24 100" fill="none" stroke="#0611dd" stroke-width="1.2"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="419" height="416" viewBox="0 0 419 416">
+  <rect width="419" height="416" fill="#fff"/>
+
+  <!-- فریم اصلی -->
+  <path d="M9 8 H408 V408 H9 Z M40 40 V377 H377 V40 Z"
+        fill="#fff" fill-rule="evenodd" stroke="#222" stroke-width="2.5"/>
+
+  <!-- خطوط فارسی بر گوشه‌ها -->
+  <g fill="none" stroke="#222" stroke-width="2.5">
+    <path d="M9 8 L40 40 M408 8 L377 40"/>
+    <path d="M9 408 L40 377 M408 408 L377 377"/>
+    <path d="M40 40 L49 49 M377 40 L369 49"/>
+    <path d="M40 377 L49 369 M377 377 L369 369"/>
+  </g>
+
+  <!-- شیشه -->
+  <rect x="49" y="49" width="320" height="320"
+        fill="#86d5ed" stroke="#222" stroke-width="2.5"/>
+
+  <!-- خطوط بازشو آبی -->
+  <g fill="none" stroke="#0878d5" stroke-width="7">
+    <path d="M405 70 L30 211"/>
+    <path d="M405 346 L30 211"/>
+  </g>
+
+  <!-- لولای بالا -->
+  <g fill="#222222" stroke="#333" stroke-width="1.2">
+    <rect x="402.5" y="53" width="13" height="33" rx="5"/>
+    <path d="M403 61 H415 M403 78 H415" fill="none"/>
+  </g>
+
+  <!-- لولای پایین -->
+  <g fill="#222222" stroke="#333" stroke-width="1.2">
+    <rect x="402.5" y="332" width="13" height="33" rx="5"/>
+    <path d="M403 340 H415 M403 357 H415" fill="none"/>
+  </g>
+
+  <!-- پایه دستگیره -->
+  <rect x="19" y="198" width="15" height="28"
+        rx="3" fill="#222222" stroke="#333" stroke-width="1.2"/>
+
+  <!-- دستگیره جلو عمودی -->
+  <rect x="22" y="215" width="9" height="40"
+        rx="2" fill="#222222" stroke="#333" stroke-width="1.2"/>
 </svg>

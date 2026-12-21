@@ -1,8 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 140" width="60" height="60" aria-label="Preview trapezoid">
-  <path d="M30 10 L170 10 L190 130 L10 130 Z" fill="white" stroke="#000" stroke-width="0.8"/>
-  <path d="M38 20 L162 20 L179 120 L21 120 Z" fill="#8acde8" stroke="#000" stroke-width="0.8"/>
-  <path d="M30 10 L38 20
-           M170 10 L162 20
-           M10 130 L21 120
-           M190 130 L179 120" fill="none" stroke="#000" stroke-width="0.8"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="419" height="316" viewBox="0 0 419 316">
+
+  <!-- فریم اصلی -->
+  <path d="M49 8 H408 L368 308 H9 Z
+           M99 58 H345 L318 258 H72 Z"
+        fill="#fff"
+        fill-rule="evenodd"
+        stroke="#222"
+        stroke-width="2.5"/>
+
+  <!-- گوشه‌های فریم -->
+  <g fill="none" stroke="#222" stroke-width="2.5">
+    <path d="M49 8 L99 58 M408 8 L345 58"/>
+    <path d="M9 308 L72 258 M368 308 L318 258"/>
+  </g>
+
+  <!-- شیشه -->
+  <path d="M107 66 H337 L310 250 H80 Z"
+        fill="#86d5ed"
+        stroke="#222"
+        stroke-width="2.5"/>
+
+  <!-- نیم‌سازهای ۴۵ درجه -->
+  <g fill="none" stroke="#222" stroke-width="2.5">
+    <path d="M107 66 L99 58"/>
+    <path d="M337 66 L345 58"/>
+    <path d="M80 250 L72 258"/>
+    <path d="M310 250 L318 258"/>
+  </g>
 </svg>

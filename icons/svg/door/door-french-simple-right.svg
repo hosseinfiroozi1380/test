@@ -1,19 +1,95 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="60" height="60" aria-label="Preview French door right opening">
-  <rect x="10" y="10" width="90" height="180" fill="white" stroke="#000" stroke-width="0.8"/>
-  <rect x="20" y="20" width="70" height="160" fill="#8acde8" stroke="#000" stroke-width="0.8"/>
-  <rect x="100" y="10" width="90" height="180" fill="white" stroke="#000" stroke-width="0.8"/>
-  <rect x="110" y="20" width="70" height="160" fill="#8acde8" stroke="#000" stroke-width="0.8"/>
-  <rect x="100" y="80" width="10" height="40" fill="#555"/>
-  <rect x="180" y="25" width="10" height="20" rx="2" fill="#555"/>
-  <rect x="180" y="155" width="10" height="20" rx="2" fill="#555"/>
-  <path d="M10 10 L20 20
-    M100 10 L90 20
-    M10 190 L20 180
-    M100 190 L90 180" fill="none" stroke="#000" stroke-width="0.8"/>
-  <path d="M100 10 L110 20
-    M190 10 L180 20
-    M100 190 L110 180
-    M190 190 L180 180" fill="none" stroke="#000" stroke-width="0.8"/>
-  <path d="M180 20 L110 100
-    M180 180 L110 100" fill="none" stroke="#0611dd" stroke-width="1.2"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="419" height="416" viewBox="0 0 419 416">
+
+  <rect width="419" height="416" fill="#fff"/>
+
+  <g transform="translate(419 0) scale(-1 1)">
+
+    <!-- فریم اصلی سمت چپ -->
+    <path d="M9 8 H208 V408 H9 Z M40 40 V377 H177 V40 Z"
+          fill="#fff" fill-rule="evenodd"
+          stroke="#222" stroke-width="2.5"/>
+
+    <!-- فریم اصلی سمت راست -->
+    <path d="M211 8 H408 V408 H211 Z M242 40 V377 H377 V40 Z"
+          fill="#fff" fill-rule="evenodd"
+          stroke="#222" stroke-width="2.5"/>
+
+    <!-- خطوط نیم‌ساز گوشه‌ها -->
+    <g fill="none" stroke="#222" stroke-width="2.5">
+      <path d="M9 8 L40 40"/>
+      <path d="M208 8 L177 40"/>
+      <path d="M9 408 L40 377"/>
+      <path d="M208 408 L177 377"/>
+
+      <path d="M211 8 L242 40"/>
+      <path d="M408 8 L377 40"/>
+      <path d="M211 408 L242 377"/>
+      <path d="M408 408 L377 377"/>
+
+      <path d="M40 40 L49 49"/>
+      <path d="M177 40 L169 49"/>
+      <path d="M40 377 L49 369"/>
+      <path d="M177 377 L169 369"/>
+
+      <path d="M242 40 L250 49"/>
+      <path d="M377 40 L369 49"/>
+      <path d="M242 377 L250 369"/>
+      <path d="M377 377 L369 369"/>
+    </g>
+
+    <!-- شیشه‌ها -->
+    <rect x="49" y="49" width="120" height="320"
+          fill="#86d5ed" stroke="#222" stroke-width="2.5"/>
+
+    <rect x="250" y="49" width="119" height="320"
+          fill="#86d5ed" stroke="#222" stroke-width="2.5"/>
+
+    <!-- خطوط آبی ذوزنقه‌ای سمت چپ -->
+    <g fill="none" stroke="#0878d5" stroke-width="7">
+      <path d="M16 70 L193 111"/>
+      <path d="M193 111 L193 291"/>
+      <path d="M193 291 L16 346"/>
+    </g>
+
+    <!-- خطوط آبی ذوزنقه‌ای سمت راست -->
+    <g fill="none" stroke="#0878d5" stroke-width="7">
+      <path d="M403 70 L229 111"/>
+      <path d="M229 111 L229 291"/>
+      <path d="M229 291 L403 346"/>
+    </g>
+
+    <!-- لولای بالای چپ -->
+    <g fill="#222" stroke="#333" stroke-width="1.2">
+      <rect x="3.5" y="53" width="13" height="33" rx="5"/>
+      <path d="M4 61 H16 M4 78 H16" fill="none"/>
+    </g>
+
+    <!-- لولای پایین چپ -->
+    <g fill="#222" stroke="#333" stroke-width="1.2">
+      <rect x="3.5" y="332" width="13" height="33" rx="5"/>
+      <path d="M4 340 H16 M4 357 H16" fill="none"/>
+    </g>
+
+    <!-- لولای بالای راست -->
+    <g fill="#222" stroke="#333" stroke-width="1.2">
+      <rect x="402.5" y="53" width="13" height="33" rx="5"/>
+      <path d="M403 61 H415 M403 78 H415" fill="none"/>
+    </g>
+
+    <!-- لولای پایین راست -->
+    <g fill="#222" stroke="#333" stroke-width="1.2">
+      <rect x="402.5" y="332" width="13" height="33" rx="5"/>
+      <path d="M403 340 H415 M403 357 H415" fill="none"/>
+    </g>
+
+    <!-- پایه دستگیره -->
+    <rect x="184" y="184" width="15" height="55"
+          rx="3" fill="#222" stroke="#333" stroke-width="1.2"/>
+
+    <!-- دستگیره جلو افقی -->
+    <rect x="151" y="202" width="41" height="9"
+          rx="2" fill="#222" stroke="#333" stroke-width="1.2"/>
+
+  </g>
+
 </svg>

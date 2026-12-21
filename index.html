@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
   <link rel="preload" href="./fonts/IRANSansWeb-Medium.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/theme.css">
 </head>
 
 <body>
@@ -167,7 +168,7 @@
         <div id="partSettings">
           <p class="hint">برای تنظیم فریم یا شیشه، روی آن کلیک کنید.</p>
         </div>
-        <button id="selectBtn" class="wide">حالت انتخاب</button>
+        <!-- <button id="selectBtn" class="wide">حالت انتخاب</button> -->
       </section>
       <!-- <div class="help-card">
         <div>
@@ -428,10 +429,18 @@
         <img src="icons/svg/other/add-side-frame.svg" alt="افزودن فریم کناری" />
         افزودن فریم کناری
       </button>
-      <button class="modal-tool" id="addSideFrameBtn">
+      <button class="modal-tool" id="">
+        <img src="" alt="" />
+        به زودی
+      </button>
+      <button class="modal-tool" id="">
+        <img src="" alt="" />
+        به زودی
+      </button>
+      <!-- <button class="modal-tool" id="addSideFrameBtn">
         <img src="icons/svg/other/add-mesh.svg" alt="افزودن توری" />
         افزودن توری
-      </button>
+      </button> -->
     </div>
   </dialog>
   <!-- فرم مستطیل -->
@@ -687,13 +696,23 @@
       <div class="dialog-header">
         <h2>افزودن فریم کناری</h2><button type="button" class="close-dialog" data-close>×</button>
       </div>
-      <label>عرض (سانتی‌متر)<input id="sideFrameWidth" type="number" min="30" max="6000" value="500" required></label>
-      <label>ارتفاع (سانتی‌متر)<input id="sideFrameHeight" type="number" min="30" max="6000" value="1000"
-          required></label>
-      <label>جهت فریم<select id="sideFrameDirection">
-          <option value="right">سمت راست</option>
-          <option value="bottom">پایین</option>
-        </select></label>
+      <div class="wd-form-grid side-frame-form-grid">
+        <div class="wd-form-line">
+          <label class="wd-form-label" for="sideFrameWidth">عرض (سانتی‌متر)</label>
+          <input class="wd-input-box" id="sideFrameWidth" type="number" min="30" max="6000" value="500" required>
+        </div>
+        <div class="wd-form-line">
+          <label class="wd-form-label" for="sideFrameHeight">ارتفاع (سانتی‌متر)</label>
+          <input class="wd-input-box" id="sideFrameHeight" type="number" min="30" max="6000" value="1000" required>
+        </div>
+        <div class="wd-form-line">
+          <label class="wd-form-label" for="sideFrameDirection">جهت فریم</label>
+          <select class="wd-select-box" id="sideFrameDirection">
+            <option value="right">سمت راست</option>
+            <option value="bottom">پایین</option>
+          </select>
+        </div>
+      </div>
       <div class="dialog-actions"><button type="button" id="cancelSideFrameBtn">لغو</button><button type="submit"
           class="primary">افزودن</button></div>
     </form>

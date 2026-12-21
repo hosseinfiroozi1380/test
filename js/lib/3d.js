@@ -141,13 +141,14 @@ function setupLights() {
   mainShadowLight.shadow.camera.near = 0.1;
   mainShadowLight.shadow.camera.far = 10000;
   mainShadowLight.shadow.bias = -0.00015;
-  mainShadowLight.shadow.normalBias = 1.5;
+  // کاهش نرمال‌بایاس باعث می‌شود سایه فریم‌ها روی کف خیابانِ پشت دیوار محو یا حذف نشود.
+  mainShadowLight.shadow.normalBias = 0.06;
   mainShadowLight.shadow.radius = 4;
   mainShadowLight.shadow.camera.updateProjectionMatrix();
   scene.add(mainShadowLight);
   const fillLight = new THREE.DirectionalLight(
     0xffffff,
-    0.7
+    0.45
   );
   fillLight.position.set(
     -1000,
@@ -157,7 +158,7 @@ function setupLights() {
   scene.add(fillLight);
   const backLight = new THREE.DirectionalLight(
     0xffffff,
-    0.55
+    0.35
   );
   backLight.position.set(
     0,
@@ -167,7 +168,7 @@ function setupLights() {
   scene.add(backLight);
   movingLight = new THREE.PointLight(
     0xffffff,
-    0.25
+    0.08
   );
   movingLight.position.set(
     500,
@@ -183,9 +184,14 @@ let brickReliefGroup = null;
 function updateFloorStyleLighting() {
   if (!mainShadowLight) return;
 
-  // هر سه طرح کف: نور از جلو و سایه به پشت.
-  mainShadowLight.position.set(1000, 1500, 1200);
-  mainShadowLight.target.position.set(0, 0, 0);
+  if (floorStyleIndex === 2) {
+    const wallZ = (floorGrid?.position?.z ?? 0) - 90;
+    mainShadowLight.position.set(2600, 3200, wallZ + 1800);
+    mainShadowLight.target.position.set(0, 0, wallZ - 400);
+  } else {
+    mainShadowLight.position.set(1000, 1500, 1200);
+    mainShadowLight.target.position.set(0, 0, 0);
+  }
   mainShadowLight.target.updateMatrixWorld();
 }
 
@@ -206,11 +212,8 @@ function makeCheckerTexture(style) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 512;
   const ctx = canvas.getContext("2d");
-  // دو طرح متفاوت برای کف‌های جایگزین؛ هر دو دقیقاً در محدوده کف اصلی
   const palettes = {
-    // کف داخلی طرح دوم: سرامیک سفید شطرنجی با بندکشی ظریف
-    1: { count: 10, a: "#f8f8f6", b: "#e8eaec", line: "#b9bec4" },
-    // کف سوم بدون تغییر
+    1: { count: 3, a: "#ffffff", b: "#ffffff", line: "#d0d0d0" },
     2: { count: 2, a: "#ffffff", b: "#bfc9d7", line: "#8995a5" }
   };
   const palette = palettes[style] || palettes[1];
@@ -227,10 +230,19 @@ function makeCheckerTexture(style) {
   }
   ctx.strokeStyle = palette.line;
   ctx.lineWidth = 1;
+  if (style === 1) {
+    ctx.save();
+    ctx.translate(256, 256);
+    ctx.rotate(Math.PI / 4);
+    ctx.translate(-256, -256);
+  }
   for (let i = 0; i <= palette.count; i++) {
     const at = i * tile;
     ctx.beginPath(); ctx.moveTo(at, 0); ctx.lineTo(at, 512); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0, at); ctx.lineTo(512, at); ctx.stroke();
+  }
+  if (style === 1) {
+    ctx.restore();
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -242,8 +254,6 @@ function makeCheckerTexture(style) {
 let streetTextureCanvas = null;
 
 function makeStreetTexture() {
-  // بافت آسفالت فقط یک بار ساخته می‌شود؛ تعویض دوباره طرح دوم
-  // دیگر حلقه سنگین رسم دانه‌های آسفالت را اجرا نمی‌کند.
   if (!streetTextureCanvas) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1024;
@@ -311,7 +321,7 @@ function recessMainFrameHalfIntoWall(modelGroup, wallFrontZ) {
   modelGroup.updateMatrixWorld(true);
 }
 
-// پشت شیشه فریم اصلی باید خالی باشد؛ قسمت داخلی فریم از بافت دیوار پاک می‌شود.
+// ساخت نمای گچی جلو و نمای سنگ/سرامیک پشت، با بازشوی خالی برای فریم اصلی.
 function updateBrickWallOpening(modelGroup = mainGroup) {
   if (!floorGrid || !modelGroup) return;
 
@@ -341,25 +351,15 @@ function updateBrickWallOpening(modelGroup = mainGroup) {
   const brickDepth = 90;
   const wallZ = floorGrid.position.z - 90;
 
-  // دیوار از مرکز صحنه ساخته می‌شود، نه از سمت راست.
   const wallMinX = -wallWidth / 2;
   const wallMaxX = wallWidth / 2;
-  // بازشوی دیوار دقیقاً هم‌اندازه فریم اصلی است تا گچ و آجر به لبه فریم برسند.
   const frameMinX = mainFrameBox ? mainFrameBox.min.x : Infinity;
   const frameMaxX = mainFrameBox ? mainFrameBox.max.x : -Infinity;
   const frameMinY = mainFrameBox ? mainFrameBox.min.y - floorGrid.position.y : Infinity;
   const frameMaxY = mainFrameBox ? mainFrameBox.max.y - floorGrid.position.y : -Infinity;
 
-  const brickColors = [0x89563b, 0x965f40, 0x7f4e36, 0xa16a49, 0x8c593e];
-  const brickMaterials = brickColors.map(color => new THREE.MeshStandardMaterial({
-    color,
-    roughness: 0.94,
-    metalness: 0
-  }));
-
-  // نمای جلویی دیوار گچ‌کاری می‌شود؛ بازشوی فریم کاملاً خالی می‌ماند.
   const plasterMaterial = new THREE.MeshStandardMaterial({
-    color: 0xd8d3c9,
+    color: 0xffffff,
     roughness: 0.96,
     metalness: 0
   });
@@ -367,8 +367,6 @@ function updateBrickWallOpening(modelGroup = mainGroup) {
   const plasterBackOffset = 20;
   const plasterFrontZ = wallZ - plasterBackOffset + plasterDepth;
 
-  // گچ یک سطح یکپارچه است؛ بازشوی فریم به‌صورت حفره واقعی در هندسه ایجاد می‌شود
-  // تا در محل اتصال قطعات، خط و درز روی نمای گچی دیده نشود.
   const plasterShape = new THREE.Shape();
   plasterShape.moveTo(wallMinX, 0);
   plasterShape.lineTo(wallMinX, wallHeight);
@@ -401,11 +399,66 @@ function updateBrickWallOpening(modelGroup = mainGroup) {
   });
   const plaster = new THREE.Mesh(plasterGeometry, plasterMaterial);
   plaster.position.z = wallZ - plasterBackOffset;
-  // سطح گچ نباید سایه آجرهای پشت دیوار را دریافت کند؛ این سایه‌ها
-  // به شکل لک و خط روی گچ دیده می‌شدند.
-  plaster.receiveShadow = false;
-  plaster.castShadow = false;
+  // دیوار هم سایه‌ی فریم‌ها را دریافت می‌کند و هم خودش روی خیابان سایه می‌اندازد.
+  plaster.receiveShadow = true;
+  plaster.castShadow = true;
   brickReliefGroup.add(plaster);
+
+  // هسته سیمانی بین نمای گچی داخلی و نمای سنگ/سرامیک بیرونی.
+  // بازشوی فریم اصلی در این لایه نیز دقیقاً خالی می‌ماند.
+  const cementMaterial = new THREE.MeshStandardMaterial({
+    color: 0x9b9b96,
+    roughness: 0.72,
+    metalness: 0,
+    flatShading: false
+  });
+  const cementShape = new THREE.Shape();
+  cementShape.moveTo(wallMinX, 0);
+  cementShape.lineTo(wallMinX, wallHeight);
+  cementShape.lineTo(wallMaxX, wallHeight);
+  cementShape.lineTo(wallMaxX, 0);
+  cementShape.lineTo(wallMinX, 0);
+
+  if (mainFrameBox) {
+    const cementOpeningLeft = Math.max(wallMinX, frameMinX);
+    const cementOpeningRight = Math.min(wallMaxX, frameMaxX);
+    const cementOpeningBottom = Math.max(0, frameMinY);
+    const cementOpeningTop = Math.min(wallHeight, frameMaxY);
+    if (cementOpeningRight > cementOpeningLeft && cementOpeningTop > cementOpeningBottom) {
+      const cementOpening = new THREE.Path();
+      cementOpening.moveTo(cementOpeningLeft, cementOpeningBottom);
+      cementOpening.lineTo(cementOpeningRight, cementOpeningBottom);
+      cementOpening.lineTo(cementOpeningRight, cementOpeningTop);
+      cementOpening.lineTo(cementOpeningLeft, cementOpeningTop);
+      cementOpening.lineTo(cementOpeningLeft, cementOpeningBottom);
+      cementShape.holes.push(cementOpening);
+    }
+  }
+
+  // ضخامت سیمان، فضای بین پشت گچ و زیرکار نمای بیرونی را پر می‌کند.
+  const cementFrontZ = wallZ - plasterBackOffset;
+  // سیمان فقط در فضای خالیِ بین پشت گچ و پشت‌بندِ نمای بیرونی قرار می‌گیرد؛
+  // وارد حجم پشت‌بند یا سنگ‌سرامیک‌ها نمی‌شود.
+  const rearBackingOuterZForCement = wallZ - plasterBackOffset - 2 - 90;
+  const rearBackingDepthForCement = mainFrameBox
+    ? Math.max(2, mainFrameBox.min.z - rearBackingOuterZForCement)
+    : 2;
+  const cementBackZ = rearBackingOuterZForCement + rearBackingDepthForCement + 0.5;
+  const cementDepth = Math.max(0, cementFrontZ - cementBackZ);
+  const cement = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(cementShape, {
+      depth: cementDepth,
+      bevelEnabled: false,
+      curveSegments: 1,
+      steps: 1
+    }),
+    cementMaterial
+  );
+  cement.position.z = cementBackZ;
+  // سطح سیمان کاملاً یکنواخت بماند؛ سایه‌های اجسام دیگر روی آن خش‌مانند دیده نشوند.
+  cement.receiveShadow = true;
+  cement.castShadow = false;
+  brickReliefGroup.add(cement);
 
   // قرنیز سرامیکی مشکی مستطیلی در پایین نمای جلویی دیوار.
   const skirtingHeight = 100;
@@ -436,101 +489,252 @@ function updateBrickWallOpening(modelGroup = mainGroup) {
     addSkirtingPiece(wallMinX, wallMaxX);
   }
 
-  // آجرها به‌جای هزاران Mesh جداگانه، در پنج دسته InstancedMesh ساخته می‌شوند.
-  // این کار تعداد Draw Callها را بسیار کم می‌کند و چرخش/حرکت دوربین روان‌تر می‌شود.
-  const brickInstances = brickMaterials.map(() => []);
-  const brickBackGap = 0;
-  const brickZ = wallZ - plasterBackOffset - brickDepth / 2 - brickBackGap;
+  // نمای پشت دیوار: سنگ/سرامیک پرسلانی روشن با بندکشی ظریف و چیدمان
+  // آجریِ جابه‌جا شده؛ هیچ آجر رومی در این نما ساخته نمی‌شود.
+  const tileWidth = 600;
+  const tileHeight = 300;
+  const tileDepth = 8;
+  const groutColor = 0xe7e6e1;
+  const groutMaterial = new THREE.MeshStandardMaterial({
+    color: groutColor,
+    roughness: 0.82,
+    metalness: 0
+  });
+  const tileColors = [0xfaf9f6, 0xf4f3ef, 0xffffff, 0xf7f6f2, 0xf0eee8];
+  const tileMaterials = tileColors.map(color => new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.34,
+    metalness: 0.02
+  }));
 
-  // رنگ هر آجر فقط از ردیف و ستون ثابت خودش تعیین می‌شود؛
-  // بنابراین با تغییر اندازه فریم، رنگ و نظم بقیه دیوار جابه‌جا نمی‌شود.
-  const addBrickPiece = (left, right, bottom, top, row, col) => {
-    const width = right - left;
-    const height = top - bottom;
-    if (width < 1 || height < 1) return;
+  // لایه زیرکار بندکشی؛ همان بازشوی فریم در آن خالی می‌ماند.
+  const rearShape = new THREE.Shape();
+  rearShape.moveTo(wallMinX, 0);
+  rearShape.lineTo(wallMinX, wallHeight);
+  rearShape.lineTo(wallMaxX, wallHeight);
+  rearShape.lineTo(wallMaxX, 0);
+  rearShape.lineTo(wallMinX, 0);
 
-    const materialIndex =
-      ((row * 3 + col + 70) % brickMaterials.length);
-
-    brickInstances[materialIndex].push({
-      x: (left + right) / 2,
-      y: (bottom + top) / 2,
-      z: brickZ,
-      width,
-      height
-    });
-  };
-
-  const rowCount = Math.ceil(wallHeight / brickHeight);
-  const colStart = -Math.ceil(wallWidth / brickWidth / 2) - 2;
-  const colEnd = Math.ceil(wallWidth / brickWidth / 2) + 2;
-
-  for (let row = 0; row < rowCount; row++) {
-    const rowBottom = row * brickHeight;
-    const rowTop = Math.min(wallHeight, rowBottom + brickHeight);
-    // رج‌چینی استاندارد؛ ردیف‌های یکی‌درمیان با نیم‌آجر جابه‌جا می‌شوند.
-    const offset = row % 2 ? -brickWidth / 2 : 0;
-
-    for (let col = colStart; col <= colEnd; col++) {
-      const centerX = col * brickWidth + offset + brickWidth / 2;
-      const left = Math.max(wallMinX, centerX - brickWidth / 2);
-      const right = Math.min(wallMaxX, centerX + brickWidth / 2);
-      if (right <= left) continue;
-
-      const overlapsFrame = mainFrameBox &&
-        right > frameMinX && left < frameMaxX &&
-        rowTop > frameMinY && rowBottom < frameMaxY;
-
-      if (!overlapsFrame) {
-        addBrickPiece(left, right, rowBottom, rowTop, row, col);
-        continue;
-      }
-
-      // آجرها در لبه فریم برش می‌خورند تا دقیقاً به فریم برسند؛
-      // داخل بازشوی شیشه هیچ آجری ساخته نمی‌شود.
-      const cutLeft = Math.max(left, frameMinX);
-      const cutRight = Math.min(right, frameMaxX);
-      const cutBottom = Math.max(rowBottom, frameMinY);
-      const cutTop = Math.min(rowTop, frameMaxY);
-
-      addBrickPiece(left, cutLeft, rowBottom, rowTop, row, col);
-      addBrickPiece(cutRight, right, rowBottom, rowTop, row, col);
-      addBrickPiece(cutLeft, cutRight, rowBottom, cutBottom, row, col);
-      addBrickPiece(cutLeft, cutRight, cutTop, rowTop, row, col);
+  if (mainFrameBox) {
+    const openingLeft = Math.max(wallMinX, frameMinX);
+    const openingRight = Math.min(wallMaxX, frameMaxX);
+    const openingBottom = Math.max(0, frameMinY);
+    const openingTop = Math.min(wallHeight, frameMaxY);
+    if (openingRight > openingLeft && openingTop > openingBottom) {
+      const opening = new THREE.Path();
+      opening.moveTo(openingLeft, openingBottom);
+      opening.lineTo(openingRight, openingBottom);
+      opening.lineTo(openingRight, openingTop);
+      opening.lineTo(openingLeft, openingTop);
+      opening.lineTo(openingLeft, openingBottom);
+      rearShape.holes.push(opening);
     }
   }
 
-  // هر رنگ آجر فقط یک Mesh روی GPU دارد؛ هندسه‌ها مستقل‌اند تا آزادسازی امن باشد.
-  const brickUnitGeometry = new THREE.BoxGeometry(1, 1, 1);
-  const brickDummy = new THREE.Object3D();
+  // زیرکارِ پشت دیوار تا لبه پشتی فریم اصلی امتداد دارد؛
+  // جای سطح بیرونی و تمام مشخصات/چیدمان سرامیک‌ها بدون تغییر می‌ماند.
+  const rearBackingOuterZ = wallZ - plasterBackOffset - 2 - 90;
+  const rearBackingDepth = mainFrameBox
+    ? Math.max(2, mainFrameBox.min.z - rearBackingOuterZ)
+    : 2;
+  const rearBacking = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(rearShape, {
+      depth: rearBackingDepth,
+      bevelEnabled: false,
+      curveSegments: 1,
+      steps: 1
+    }),
+    groutMaterial
+  );
+  // سطح بیرونی پشت‌بند در همان موقعیت قبلی باقی می‌ماند.
+  rearBacking.position.z = rearBackingOuterZ;
+  rearBacking.castShadow = true;
+  rearBacking.receiveShadow = true;
+  brickReliefGroup.add(rearBacking);
 
-  brickInstances.forEach((instances, materialIndex) => {
+  const tileInstances = tileMaterials.map(() => []);
+  const tileZ = wallZ - plasterBackOffset - tileDepth / 2 - 2.2 - 90;
+  const rowCount = Math.ceil(wallHeight / tileHeight);
+  const colStart = -Math.ceil(wallWidth / tileWidth / 2) - 1;
+  const colEnd = Math.ceil(wallWidth / tileWidth / 2) + 1;
+
+  for (let row = 0; row < rowCount; row++) {
+    const bottom = row * tileHeight + 3;
+    const top = Math.min(wallHeight, (row + 1) * tileHeight) - 3;
+    const offset = row % 2 ? -tileWidth / 2 : 0;
+
+    for (let col = colStart; col <= colEnd; col++) {
+      const centerX = col * tileWidth + offset + tileWidth / 2;
+      const left = Math.max(wallMinX, centerX - tileWidth / 2 + 3);
+      const right = Math.min(wallMaxX, centerX + tileWidth / 2 - 3);
+      if (right <= left || top <= bottom) continue;
+
+      const overlapsFrame = mainFrameBox &&
+        right > frameMinX && left < frameMaxX &&
+        top > frameMinY && bottom < frameMaxY;
+
+      const pieces = [];
+      if (!overlapsFrame) {
+        pieces.push([left, right, bottom, top]);
+      } else {
+        const cutLeft = Math.max(left, frameMinX);
+        const cutRight = Math.min(right, frameMaxX);
+        const cutBottom = Math.max(bottom, frameMinY);
+        const cutTop = Math.min(top, frameMaxY);
+        pieces.push(
+          [left, cutLeft - 3, bottom, top],
+          [cutRight + 3, right, bottom, top],
+          [cutLeft, cutRight, bottom, cutBottom - 3],
+          [cutLeft, cutRight, cutTop + 3, top]
+        );
+      }
+
+      // سرامیک‌های نزدیک قاب پنجره فقط کمی تیره‌ترند تا قاب سفید از دیوار جدا دیده شود.
+      const nearWindowSurround = mainFrameBox &&
+        right > frameMinX - 180 && left < frameMaxX + 180 &&
+        top > frameMinY - 180 && bottom < frameMaxY + 180;
+      const materialIndex = nearWindowSurround
+        ? tileMaterials.length - 1
+        : Math.abs((row * 7 + col * 3) % 4);
+      for (const [pieceLeft, pieceRight, pieceBottom, pieceTop] of pieces) {
+        if (pieceRight - pieceLeft < 4 || pieceTop - pieceBottom < 4) continue;
+        tileInstances[materialIndex].push({
+          x: (pieceLeft + pieceRight) / 2,
+          y: (pieceBottom + pieceTop) / 2,
+          width: pieceRight - pieceLeft,
+          height: pieceTop - pieceBottom
+        });
+      }
+    }
+  }
+
+  const tileGeometry = new THREE.BoxGeometry(1, 1, 1);
+  const tileDummy = new THREE.Object3D();
+  tileInstances.forEach((instances, materialIndex) => {
     if (!instances.length) return;
-
-    const geometry = brickUnitGeometry.clone();
     const mesh = new THREE.InstancedMesh(
-      geometry,
-      brickMaterials[materialIndex],
+      tileGeometry.clone(),
+      tileMaterials[materialIndex],
       instances.length
     );
-
-    instances.forEach((brick, index) => {
-      brickDummy.position.set(brick.x, brick.y, brick.z);
-      brickDummy.scale.set(brick.width, brick.height, brickDepth);
-      brickDummy.rotation.set(0, 0, 0);
-      brickDummy.updateMatrix();
-      mesh.setMatrixAt(index, brickDummy.matrix);
+    instances.forEach((tile, index) => {
+      tileDummy.position.set(tile.x, tile.y, tileZ);
+      tileDummy.scale.set(tile.width, tile.height, tileDepth);
+      tileDummy.rotation.set(0, 0, 0);
+      tileDummy.updateMatrix();
+      mesh.setMatrixAt(index, tileDummy.matrix);
     });
-
     mesh.instanceMatrix.needsUpdate = true;
-    // آجرها پشت گچ هستند و نباید روی گچ یا کف سایه و لکه ایجاد کنند.
     mesh.castShadow = false;
-    mesh.receiveShadow = false;
+    mesh.receiveShadow = true;
     mesh.frustumCulled = true;
     brickReliefGroup.add(mesh);
   });
+  tileGeometry.dispose();
 
-  brickUnitGeometry.dispose();
+  // قاب سنگی کلاسیک فقط روی نمای بیرونیِ پشت دیوار؛
+  // ستونک‌ها بدون فاصله به فریم می‌چسبند و رنگ‌ها سفیدِ روشن و خنثی هستند.
+  // گچِ نمای داخلی، کف شطرنجی طرح سوم و خودِ فریم پنجره دست‌نخورده می‌مانند.
+  if (mainFrameBox && Number.isFinite(frameMinX) && Number.isFinite(frameMaxX) &&
+      Number.isFinite(frameMinY) && Number.isFinite(frameMaxY)) {
+    const surroundBaseZ = tileZ - 10;
+    const stoneMain = new THREE.MeshStandardMaterial({
+      color: 0xf8f7f3,
+      roughness: 0.38,
+      metalness: 0.01
+    });
+    const stoneLight = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.34,
+      metalness: 0.01
+    });
+    const stoneShade = new THREE.MeshStandardMaterial({
+      color: 0xf0efeb,
+      roughness: 0.42,
+      metalness: 0.01
+    });
+
+    const addStoneBand = (x, y, width, height, depth, material, zOffset = 0) => {
+      const safeWidth = Math.min(width, wallWidth - 12);
+      const left = Math.max(wallMinX + 6, x - safeWidth / 2);
+      const right = Math.min(wallMaxX - 6, x + safeWidth / 2);
+      if (right <= left || height <= 0) return;
+
+      // سطح بیرونی سرامیک (جایی که قطعه سنگی باید به آن بچسبد)
+      const wallFaceZ = tileZ - tileDepth / 2;
+      // پشت قطعه سنگی: کمی داخل دیوار تا هیچ حفره‌ای بین قطعه و دیوار نماند
+      const backZ = wallFaceZ + 2;
+      // جلوی قطعه: با zOffset به جلو می‌آید (zOffset منفی = جلوتر)
+      const frontZ = wallFaceZ - depth + zOffset;
+      // ضخامت واقعی از backZ تا frontZ
+      const actualDepth = Math.max(2, backZ - frontZ);
+      const centerZ = (backZ + frontZ) / 2;
+
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(right - left, height, actualDepth),
+        material
+      );
+      mesh.position.set((left + right) / 2, y, centerZ);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      brickReliefGroup.add(mesh);
+    };
+
+    const openingWidth = frameMaxX - frameMinX;
+    // پهنای ستون‌ها بیشتر شده و لبه داخلی دقیقاً مماس با فریم است.
+    const sideWidth = Math.max(78, Math.min(112, openingWidth * 0.085));
+    const sideHeight = Math.max(0, frameMaxY - frameMinY + 84);
+    const sideCenterY = (frameMinY + frameMaxY) / 2;
+
+    for (const side of [-1, 1]) {
+      const sideX = side < 0
+        ? frameMinX - sideWidth / 2
+        : frameMaxX + sideWidth / 2;
+      // بدنه ضخیم ستونک؛ لبه داخلی آن به فریم می‌رسد و هیچ فاصله‌ای ندارد.
+      addStoneBand(sideX, sideCenterY, sideWidth, sideHeight, 28, stoneMain, 0);
+      // شیارهای عمودی برجسته برای ظاهر سنگ‌کاری کلاسیک و حجیم‌تر.
+      addStoneBand(sideX + side * (sideWidth * 0.30), sideCenterY,
+        Math.max(12, sideWidth * 0.19), sideHeight - 14, 14, stoneLight, -13);
+      addStoneBand(sideX - side * (sideWidth * 0.31), sideCenterY,
+        Math.max(9, sideWidth * 0.13), sideHeight - 20, 10, stoneShade, -10);
+      addStoneBand(sideX, sideCenterY, Math.max(5, sideWidth * 0.055),
+        sideHeight - 24, 16, stoneLight, -17);
+    }
+
+    // سرطاق چندلایه، عریض و کاملاً هم‌خانواده با سنگ سفید کناره‌ها.
+    const headerWidth = openingWidth + 2 * sideWidth + 54;
+    const headerX = (frameMinX + frameMaxX) / 2;
+    // سرطاق بازطراحی‌شده: لبه پایینی دقیقاً به بالای فریم می‌رسد؛
+    // هیچ فاصله یا نوار کاشیِ خالی بین فریم و قاب سنگی باقی نمی‌ماند.
+    const headerY = frameMaxY + 10;
+    // پنج سطر بالایی: سطر اول هم‌سطح دیوار است؛ از سطر دوم به بعد
+    // هر سطر به‌صورت پلکانی بیشتر جلو می‌آید. ضخامت همه سطرها کامل و یکسان است.
+    const headerRows = [
+      { y: headerY + 6,  width: headerWidth + 20, height: 12, depth: 28, material: stoneLight, z: 0 },
+      { y: headerY + 18, width: headerWidth + 28, height: 12, depth: 28, material: stoneMain,  z: -6 },
+      { y: headerY + 30, width: headerWidth + 36, height: 12, depth: 28, material: stoneShade, z: -12 },
+      { y: headerY + 42, width: headerWidth + 44, height: 12, depth: 28, material: stoneMain,  z: -18 },
+      { y: headerY + 54, width: headerWidth + 52, height: 12, depth: 28, material: stoneLight, z: -24 }
+    ];
+    headerRows.forEach(row =>
+      addStoneBand(headerX, row.y, row.width, row.height, row.depth, row.material, row.z)
+    );
+
+    // سه سطر پایینی: سطر اول هم‌سطح سطر اول بالایی است؛ سطرهای بعدی
+    // به‌ترتیب جلوتر می‌آیند. هر سه سطر با ضخامت کامل به دیوار متصل‌اند.
+    const sillY = frameMinY - 24;
+    const sillRows = [
+      { y: sillY + 8,  width: headerWidth + 36, height: 12, depth: 28, material: stoneLight, z: 0 },
+      { y: sillY - 4,  width: headerWidth + 44, height: 12, depth: 28, material: stoneMain,  z: -6 },
+      { y: sillY - 16, width: headerWidth + 52, height: 12, depth: 28, material: stoneShade, z: -12 }
+    ];
+    sillRows.forEach(row =>
+      addStoneBand(headerX, row.y, row.width, row.height, row.depth, row.material, row.z)
+    );
+
+    brickReliefGroup.userData.rearStoneMaterials = [stoneMain, stoneLight, stoneShade];
+  }
+
   floorGrid.add(brickReliefGroup);
 }
 function createFloorGrid(position = null) {
@@ -562,8 +766,8 @@ function createFloorGrid(position = null) {
       material.needsUpdate = true;
     });
     floorGrid.add(originalGrid);
-  } else if (floorStyleIndex === 1) {
-    // جلوی دیوار: کف سرامیک سفید شطرنجی با شکل مربع
+  } else if (floorStyleIndex === 2) {
+    // گزینه سوم: دیوار، کف سرامیکی و خیابان آسفالتی
     const wallFrontZ = floorGrid.position.z - 90;
     const ceramicTexture = makeCheckerTexture(1);
     // نسبت تکرار ۲ به ۱ باعث می‌شود کاشی‌ها روی کف مستطیلی، مربع بمانند.
@@ -585,8 +789,8 @@ function createFloorGrid(position = null) {
     );
     ceramic.rotation.x = -Math.PI / 2;
     ceramic.position.set(0, 0, wallFrontZ + 1250);
-    // کف طرح دوم کاملاً تمیز می‌ماند و سایه‌های دانه‌دانه روی کاشی نمی‌افتد.
-    ceramic.receiveShadow = false;
+    // کف سرامیکی سایه فریم پنجره و فریم در را دریافت می‌کند.
+    ceramic.receiveShadow = true;
     ceramic.castShadow = false;
     ceramic.renderOrder = 0;
     floorGrid.add(ceramic);
@@ -605,13 +809,55 @@ function createFloorGrid(position = null) {
     );
     street.rotation.x = -Math.PI / 2;
     street.position.set(0, 0, wallFrontZ - 1250);
-    street.receiveShadow = false;
+    // کف خیابان بیرون نیز سایه فریم پنجره و فریم در را دریافت می‌کند.
+    street.receiveShadow = true;
     street.castShadow = false;
     street.renderOrder = 0;
     floorGrid.add(street);
+
+    // سایه‌ی ملایم در گوشه‌ی راستِ پشت دیوار؛ سمت چپ بدون تغییر باقی می‌ماند.
+    // چند لایه‌ی شفاف، لبه‌ی سایه را نرم می‌کنند و تیرگی بیش از حد ایجاد نمی‌شود.
+    const addRightCornerShadow = (vertices, opacity) => {
+      const geometry = new THREE.BufferGeometry();
+      const positions = [];
+      for (const point of vertices) positions.push(point[0], 0.9, point[1]);
+      geometry.setAttribute(
+        "position",
+        new THREE.Float32BufferAttribute(positions, 3)
+      );
+      geometry.setIndex([0, 1, 2, 0, 2, 3]);
+      geometry.computeVertexNormals();
+      const material = new THREE.MeshBasicMaterial({
+        color: 0x17191c,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const shadow = new THREE.Mesh(geometry, material);
+      shadow.renderOrder = 1;
+      shadow.position.y = 0;
+      floorGrid.add(shadow);
+    };
+
+    const rightEdge = 2500;
+    const rightShadowBack = wallFrontZ - 2450;
+    const rightShadowFront = wallFrontZ - 120;
+    addRightCornerShadow([
+      [1780, rightShadowBack],
+      [rightEdge, rightShadowBack],
+      [rightEdge, rightShadowFront],
+      [2220, wallFrontZ - 360]
+    ], 0.11);
+    addRightCornerShadow([
+      [2050, wallFrontZ - 1850],
+      [rightEdge, wallFrontZ - 1850],
+      [rightEdge, rightShadowFront],
+      [2320, wallFrontZ - 500]
+    ], 0.055);
   } else {
-    // گزینه سوم بدون تغییر
-    const texture = makeCheckerTexture(floorStyleIndex);
+    // گزینه دوم: کف شطرنجی قبلی، بدون تغییر
+    const texture = makeCheckerTexture(2);
     const floorMaterial = new THREE.MeshStandardMaterial({
       map: texture,
       color: 0xffffff,
@@ -658,16 +904,16 @@ export function set3DFloorStyle(index) {
           hasDoorFrame = true;
         }
       });
-      const wallMountOffset = next === 1 && !hasDoorFrame ? 520 : 2;
+      const wallMountOffset = next === 2 && !hasDoorFrame ? 520 : 2;
       floorGrid.position.y = modelBox.min.y - wallMountOffset;
 
-      // نصف عمق فریم اصلی داخل دیوار آجری قرار می‌گیرد.
-      if (next === 1) {
+      // نصف عمق فریم اصلی داخل ضخامت دیوار قرار می‌گیرد.
+      if (next === 2) {
         const wallFrontZ = floorGrid.position.z - 90;
         recessMainFrameHalfIntoWall(mainGroup, wallFrontZ);
       }
       mainGroup.updateMatrixWorld(true);
-      if (next === 1) updateBrickWallOpening(mainGroup);
+      if (next === 2) updateBrickWallOpening(mainGroup);
     }
 
     if (renderer && camera) renderer.render(scene, camera);
@@ -1682,8 +1928,10 @@ async function build3DFromSVG(
             geometry,
             material
           );
-        mesh.castShadow = type === "frame" || type === "panel" || isMullian;
-        mesh.receiveShadow = type === "frame" || type === "panel" || isMullian;
+        // تمام قطعات فریم در و پنجره، حتی اگر شناسه نوع متفاوتی داشته باشند، سایه می‌اندازند.
+        const isFrameShadowCaster = type === "frame" || /frame/i.test(String(origId || ""));
+        mesh.castShadow = isFrameShadowCaster || type === "panel" || isMullian;
+        mesh.receiveShadow = isFrameShadowCaster || type === "panel" || isMullian;
         mesh.position.z =
           zOffset;
         if (type === "glass") {
@@ -1938,11 +2186,11 @@ async function build3DFromSVG(
       });
 
       // در روی زمین می‌ایستد؛ پنجره، پنل و فریم خالی روی دیوار بالاتر قرار می‌گیرند.
-      const wallMountOffset = floorStyleIndex === 1 && !hasDoorFrame ? 520 : 2;
+      const wallMountOffset = floorStyleIndex === 2 && !hasDoorFrame ? 520 : 2;
       floorGrid.position.y = modelBox.min.y - wallMountOffset;
 
-      // نصف عمق فریم اصلی داخل دیوار آجری قرار می‌گیرد.
-      if (floorStyleIndex === 1) {
+      // نصف عمق فریم اصلی داخل ضخامت دیوار قرار می‌گیرد.
+      if (floorStyleIndex === 2) {
         const wallFrontZ = floorGrid.position.z - 90;
         recessMainFrameHalfIntoWall(group, wallFrontZ);
         group.updateMatrixWorld(true);
@@ -2623,63 +2871,57 @@ function stopButtonRotation() {
 }
 let zoomAnimation = null;
 let activeZoomDirection = null;
-const BUTTON_ZOOM_SPEED = 900;
-const MIN_ZOOM_DISTANCE = 200;
-const MAX_ZOOM_DISTANCE = 5000;
+let zoomLastFrameTime = 0;
+// زوم نسبتی است؛ برای ابعاد مختلف مدل، سرعت و مقدار حرکت یکسان می‌ماند.
+const BUTTON_ZOOM_RATE = 0.72;
 function startButtonZoom(direction) {
   if (!controls || !camera) return;
-  if (activeZoomDirection === direction) {
-    return;
-  }
+  if (activeZoomDirection === direction) return;
   stopButtonZoom();
   activeZoomDirection = direction;
-  animateButtonZoom();
+  zoomLastFrameTime = 0;
+  zoomAnimation = requestAnimationFrame(animateButtonZoom);
 }
-function animateButtonZoom() {
-  if (!activeZoomDirection) {
+function animateButtonZoom(timestamp) {
+  if (!activeZoomDirection || !controls || !camera) return;
+  const deltaSeconds = zoomLastFrameTime
+    ? Math.min((timestamp - zoomLastFrameTime) / 1000, 0.05)
+    : 1 / 60;
+  zoomLastFrameTime = timestamp;
+
+  const offset = camera.position.clone().sub(controls.target);
+  const distance = offset.length();
+  const minDistance = Math.max(Number(controls.minDistance) || 0, 1);
+  const maxDistance = Number.isFinite(controls.maxDistance)
+    ? controls.maxDistance
+    : distance * 10;
+  const factor = Math.exp(
+    (activeZoomDirection === "in" ? -1 : 1) *
+    BUTTON_ZOOM_RATE * deltaSeconds
+  );
+  const nextDistance = THREE.MathUtils.clamp(
+    distance * factor,
+    minDistance,
+    maxDistance
+  );
+
+  camera.position.copy(controls.target).add(
+    offset.normalize().multiplyScalar(nextDistance)
+  );
+  controls.update();
+
+  if (
+    (activeZoomDirection === "in" && nextDistance <= minDistance + 0.01) ||
+    (activeZoomDirection === "out" && nextDistance >= maxDistance - 0.01)
+  ) {
+    stopButtonZoom();
     return;
   }
-  const direction =
-    camera.position
-      .clone()
-      .sub(controls.target)
-      .normalize();
-  let distance =
-    camera.position.distanceTo(
-      controls.target
-    );
-  if (
-    activeZoomDirection === "in"
-  ) {
-    distance -=
-      BUTTON_ZOOM_SPEED / 60;
-  }
-  if (
-    activeZoomDirection === "out"
-  ) {
-    distance +=
-      BUTTON_ZOOM_SPEED / 60;
-  }
-  distance = THREE.MathUtils.clamp(
-    distance,
-    MIN_ZOOM_DISTANCE,
-    MAX_ZOOM_DISTANCE
-  );
-  camera.position
-    .copy(controls.target)
-    .add(
-      direction.multiplyScalar(
-        distance
-      )
-    );
-  controls.update();
-  zoomAnimation =
-    requestAnimationFrame(
-      animateButtonZoom
-    );
+  zoomAnimation = requestAnimationFrame(animateButtonZoom);
 }
 function stopButtonZoom() {
   activeZoomDirection = null;
+  zoomLastFrameTime = 0;
   if (zoomAnimation) {
     cancelAnimationFrame(
       zoomAnimation
