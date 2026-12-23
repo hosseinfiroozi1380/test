@@ -186,12 +186,33 @@ function updateFloorStyleLighting() {
 
   if (floorStyleIndex === 2) {
     const wallZ = (floorGrid?.position?.z ?? 0) - 90;
-    mainShadowLight.position.set(2600, 3200, wallZ + 1800);
-    mainShadowLight.target.position.set(0, 0, wallZ - 400);
+    // نور از سمت داخل به طرف نمای بیرونی می‌تابد تا سایه روی نمای پشت
+    // دیوار و کف آسفالت بیرون واضح‌تر و پیوسته‌تر دیده شود.
+    mainShadowLight.position.set(2100, 3900, wallZ + 2600);
+    mainShadowLight.target.position.set(-250, 0, wallZ - 1250);
+    mainShadowLight.intensity = 1.55;
+    mainShadowLight.shadow.camera.left = -4200;
+    mainShadowLight.shadow.camera.right = 4200;
+    mainShadowLight.shadow.camera.top = 4200;
+    mainShadowLight.shadow.camera.bottom = -4200;
+    mainShadowLight.shadow.camera.far = 14000;
+    mainShadowLight.shadow.bias = -0.00008;
+    mainShadowLight.shadow.normalBias = 0.035;
+    mainShadowLight.shadow.radius = 6;
   } else {
     mainShadowLight.position.set(1000, 1500, 1200);
     mainShadowLight.target.position.set(0, 0, 0);
+    mainShadowLight.intensity = 2.0;
+    mainShadowLight.shadow.camera.left = -2500;
+    mainShadowLight.shadow.camera.right = 2500;
+    mainShadowLight.shadow.camera.top = 2500;
+    mainShadowLight.shadow.camera.bottom = -2500;
+    mainShadowLight.shadow.camera.far = 10000;
+    mainShadowLight.shadow.bias = -0.00015;
+    mainShadowLight.shadow.normalBias = 0.06;
+    mainShadowLight.shadow.radius = 4;
   }
+  mainShadowLight.shadow.camera.updateProjectionMatrix();
   mainShadowLight.target.updateMatrixWorld();
 }
 
@@ -213,7 +234,7 @@ function makeCheckerTexture(style) {
   canvas.width = canvas.height = 512;
   const ctx = canvas.getContext("2d");
   const palettes = {
-    1: { count: 3, a: "#ffffff", b: "#ffffff", line: "#d0d0d0" },
+    1: { count: 4, a: "#ffffff", b: "#ffffff", line: "#d0d0d0" },
     2: { count: 2, a: "#ffffff", b: "#bfc9d7", line: "#8995a5" }
   };
   const palette = palettes[style] || palettes[1];
@@ -343,8 +364,8 @@ function updateBrickWallOpening(modelGroup = mainGroup) {
   });
 
   brickReliefGroup = new THREE.Group();
-  const wallWidth = 5000;
-  const wallHeight = 2400;
+  const wallWidth = 7500;
+  const wallHeight = 3600;
   const brickWidth = 128;
   const brickHeight = 54;
   // ضخامت دیوار آجری از عمق فریم ۶۰ واحدی بیشتر است.
@@ -359,6 +380,7 @@ function updateBrickWallOpening(modelGroup = mainGroup) {
   const frameMaxY = mainFrameBox ? mainFrameBox.max.y - floorGrid.position.y : -Infinity;
 
   const plasterMaterial = new THREE.MeshStandardMaterial({
+    // رنگ گچ سفید خالص باقی می‌ماند.
     color: 0xffffff,
     roughness: 0.96,
     metalness: 0
@@ -778,17 +800,17 @@ function createFloorGrid(position = null) {
 
     const ceramicMaterial = new THREE.MeshStandardMaterial({
       map: ceramicTexture,
-      color: 0xffffff,
+      // کمی کاهش روشنایی کف داخلی برای اینکه طرح کاشی‌ها واضح‌تر دیده شود.
+      color: 0xd0d0d0,
       roughness: 0.32,
       metalness: 0,
       side: THREE.DoubleSide
     });
     const ceramic = new THREE.Mesh(
-      new THREE.PlaneGeometry(5000, 2500),
+      new THREE.BoxGeometry(7500, 24, 3750),
       ceramicMaterial
     );
-    ceramic.rotation.x = -Math.PI / 2;
-    ceramic.position.set(0, 0, wallFrontZ + 1250);
+    ceramic.position.set(0, -12, wallFrontZ + 1875);
     // کف سرامیکی سایه فریم پنجره و فریم در را دریافت می‌کند.
     ceramic.receiveShadow = true;
     ceramic.castShadow = false;
@@ -804,11 +826,10 @@ function createFloorGrid(position = null) {
       side: THREE.DoubleSide
     });
     const street = new THREE.Mesh(
-      new THREE.PlaneGeometry(5000, 2500),
+      new THREE.BoxGeometry(7500, 25, 3750),
       streetMaterial
     );
-    street.rotation.x = -Math.PI / 2;
-    street.position.set(0, 0, wallFrontZ - 1250);
+    street.position.set(0, -12, wallFrontZ - 1875);
     // کف خیابان بیرون نیز سایه فریم پنجره و فریم در را دریافت می‌کند.
     street.receiveShadow = true;
     street.castShadow = false;
@@ -840,20 +861,20 @@ function createFloorGrid(position = null) {
       floorGrid.add(shadow);
     };
 
-    const rightEdge = 2500;
-    const rightShadowBack = wallFrontZ - 2450;
-    const rightShadowFront = wallFrontZ - 120;
+    const rightEdge = 3750;
+    const rightShadowBack = wallFrontZ - 3675;
+    const rightShadowFront = wallFrontZ - 180;
     addRightCornerShadow([
-      [1780, rightShadowBack],
+      [2670, rightShadowBack],
       [rightEdge, rightShadowBack],
       [rightEdge, rightShadowFront],
-      [2220, wallFrontZ - 360]
+      [3330, wallFrontZ - 540]
     ], 0.11);
     addRightCornerShadow([
-      [2050, wallFrontZ - 1850],
-      [rightEdge, wallFrontZ - 1850],
+      [3075, wallFrontZ - 2775],
+      [rightEdge, wallFrontZ - 3700],
       [rightEdge, rightShadowFront],
-      [2320, wallFrontZ - 500]
+      [3480, wallFrontZ - 750]
     ], 0.055);
   } else {
     // گزینه دوم: کف شطرنجی قبلی، بدون تغییر
@@ -904,7 +925,7 @@ export function set3DFloorStyle(index) {
           hasDoorFrame = true;
         }
       });
-      const wallMountOffset = next === 2 && !hasDoorFrame ? 520 : 2;
+      const wallMountOffset = next === 2 && !hasDoorFrame ? 1000 : 2;
       floorGrid.position.y = modelBox.min.y - wallMountOffset;
 
       // نصف عمق فریم اصلی داخل ضخامت دیوار قرار می‌گیرد.
@@ -2186,7 +2207,7 @@ async function build3DFromSVG(
       });
 
       // در روی زمین می‌ایستد؛ پنجره، پنل و فریم خالی روی دیوار بالاتر قرار می‌گیرند.
-      const wallMountOffset = floorStyleIndex === 2 && !hasDoorFrame ? 520 : 2;
+      const wallMountOffset = floorStyleIndex === 2 && !hasDoorFrame ? 700 : 2;
       floorGrid.position.y = modelBox.min.y - wallMountOffset;
 
       // نصف عمق فریم اصلی داخل ضخامت دیوار قرار می‌گیرد.

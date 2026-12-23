@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 
@@ -552,10 +551,10 @@
           <div class="height-line-bottom"></div>
           <div class="width-line-left"></div>
           <div class="width-line-right"></div>
-          <input type="number" name="newWidth" id="newWidth" class="shape-dimension-input" placeholder="?"
-            value="1000" />
-          <input type="number" name="newHeight" id="newHeight" class="shape-dimension-input" placeholder="?"
-            value="1000" />
+          <input type="number" name="newWidth" id="newWidth" class="shape-dimension-input shape-width-input"
+            placeholder="عرض" aria-label="عرض مستطیل" value="1000" />
+          <input type="number" name="newHeight" id="newHeight" class="shape-dimension-input shape-height-input"
+            placeholder="ارتفاع" aria-label="ارتفاع مستطیل" value="1000" />
         </div>
       </div>
       <div class="dialog-actions">
@@ -654,34 +653,96 @@
           </select>
         </div>
         <div class="wd-form-line">
-          <label class="wd-form-label" for="polygonShapeType">نوع شکل</label>
-          <select id="polygonShapeType" class="wd-select-box">
-            <option value="triangle">مثلث</option>
-            <option value="triangle-inverted">مثلث برعکس</option>
-            <option value="circle">دایره</option>
-            <option value="ellipse">بیضی</option>
-            <option value="trapezoid">ذوزنقه</option>
-            <option value="trapezoid-inverted">ذوزنقه برعکس</option>
-            <option value="parallelogram">متوازی‌الاضلاع</option>
-            <option value="parallelogram-inverted">متوازی‌الاضلاع برعکس</option>
-            <option value="rhombus">لوزی</option>
-            <option value="pentagon">پنج‌ضلعی</option>
-            <option value="hexagon">شش‌ضلعی</option>
-            <option value="heptagon">هفت‌ضلعی</option>
-            <option value="octagon">هشت‌ضلعی</option>
-          </select>
-        </div>
-        <div class="wd-form-line">
-          <label class="wd-form-label" for="polygonShapeWidth">عرض (سانتی‌متر)</label>
-          <input id="polygonShapeWidth" class="wd-input-box" type="number" min="30" max="6000" value="200" required>
-        </div>
-        <div class="wd-form-line">
-          <label class="wd-form-label" for="polygonShapeHeight">ارتفاع (سانتی‌متر)</label>
-          <input id="polygonShapeHeight" class="wd-input-box" type="number" min="30" max="6000" value="150" required>
-        </div>
-        <div class="wd-form-line">
           <label class="wd-form-label" for="polygonShapeCount">تعداد</label>
           <input id="polygonShapeCount" class="wd-input-box" type="number" min="1" max="20" value="1" required>
+        </div>
+      </div>
+      <div class="wd-nonrect-layout polygon-editor-layout">
+        <div class="polygon-shape-catalog" aria-label="انتخاب شکل">
+          <section class="polygon-shape-group">
+            <h3>مثلث</h3>
+            <div class="polygon-shape-options">
+              <button type="button" class="polygon-shape-option is-selected" data-shape="triangle" data-preview-src="./icons/shapes/triangle.svg">
+                <img class="polygon-option-image" src="./icons/shapes/triangle.svg" alt="" />
+                <span>مثلث</span>
+              </button>
+              <button type="button" class="polygon-shape-option" data-shape="triangle-inverted" data-preview-src="./icons/shapes/arc_triangle.svg">
+                <img class="polygon-option-image" src="./icons/shapes/arc_triangle.svg" alt="" />
+                <span>نیم‌مثلث / مثلث برعکس</span>
+              </button>
+            </div>
+          </section>
+          <section class="polygon-shape-group">
+            <h3>دایره و منحنی</h3>
+            <div class="polygon-shape-options">
+              <button type="button" class="polygon-shape-option" data-shape="circle" data-preview-src="./icons/shapes/circle.svg">
+                <img class="polygon-option-image" src="./icons/shapes/circle.svg" alt="" />
+                <span>دایره</span>
+              </button>
+              <button type="button" class="polygon-shape-option" data-shape="semicircle" data-preview-src="./icons/shapes/half_circle.svg">
+                <img class="polygon-option-image" src="./icons/shapes/half_circle.svg" alt="" />
+                <span>نیم‌دایره</span>
+              </button>
+              <button type="button" class="polygon-shape-option" data-shape="ellipse" data-preview-src="./icons/shapes/circle.svg">
+                <img class="polygon-option-image" src="./icons/shapes/circle.svg" alt="" />
+                <span>بیضی</span>
+              </button>
+            </div>
+          </section>
+          <section class="polygon-shape-group">
+            <h3>چهارضلعی</h3>
+            <div class="polygon-shape-options">
+              <button type="button" class="polygon-shape-option" data-shape="trapezoid" data-preview-src="./icons/shapes/trapezoid.svg">
+                <img class="polygon-option-image" src="./icons/shapes/trapezoid.svg" alt="" />
+                <span>ذوزنقه</span>
+              </button>
+              <button type="button" class="polygon-shape-option" data-shape="trapezoid-inverted" data-preview-src="./icons/shapes/trapezoid_reverse.svg">
+                <img class="polygon-option-image" src="./icons/shapes/trapezoid_reverse.svg" alt="" />
+                <span>ذوزنقه برعکس</span>
+              </button>
+              <button type="button" class="polygon-shape-option" data-shape="parallelogram" data-preview-src="./icons/shapes/parallelogram_right.svg">
+                <img class="polygon-option-image" src="./icons/shapes/parallelogram_right.svg" alt="" />
+                <span>متوازی‌الاضلاع</span>
+              </button>
+              <button type="button" class="polygon-shape-option" data-shape="parallelogram-inverted" data-preview-src="./icons/shapes/parallelogram_left.svg">
+                <img class="polygon-option-image" src="./icons/shapes/parallelogram_left.svg" alt="" />
+                <span>متوازی‌الاضلاع برعکس</span>
+              </button>
+              <button type="button" class="polygon-shape-option" data-shape="rhombus" data-preview-src="./icons/shapes/polygon.svg">
+                <img class="polygon-option-image" src="./icons/shapes/polygon.svg" alt="" />
+                <span>لوزی</span>
+              </button>
+            </div>
+          </section>
+          <section class="polygon-shape-group">
+            <h3>چندضلعی</h3>
+            <div class="polygon-shape-options">
+              <button type="button" class="polygon-shape-option" data-shape="pentagon" data-preview-src="./icons/shapes/polygon.svg">
+                <img class="polygon-option-image" src="./icons/shapes/polygon.svg" alt="" />
+                <span>پنج‌ضلعی</span>
+              </button>
+              <button type="button" class="polygon-shape-option" data-shape="hexagon" data-preview-src="./icons/shapes/polygon.svg">
+                <img class="polygon-option-image" src="./icons/shapes/polygon.svg" alt="" />
+                <span>شش‌ضلعی</span>
+              </button>
+              <button type="button" class="polygon-shape-option" data-shape="heptagon" data-preview-src="./icons/shapes/polygon.svg">
+                <img class="polygon-option-image" src="./icons/shapes/polygon.svg" alt="" />
+                <span>هفت‌ضلعی</span>
+              </button>
+              <button type="button" class="polygon-shape-option" data-shape="octagon" data-preview-src="./icons/shapes/polygon.svg">
+                <img class="polygon-option-image" src="./icons/shapes/polygon.svg" alt="" />
+                <span>هشت‌ضلعی</span>
+              </button>
+            </div>
+          </section>
+        </div>
+        <div class="shape-preview-box polygon-preview-box">
+          <img id="polygonShapePreview" class="shape-preview-image" src="./icons/shapes/triangle.svg" data-selected-shape="triangle" alt="پیش‌نمایش شکل انتخاب‌شده" />
+          <div class="height-line-top"></div><div class="height-line-bottom"></div><div class="width-line-left"></div><div class="width-line-right"></div>
+          <label class="polygon-dimension-label polygon-width-label" for="polygonShapeWidth">عرض (سانتی‌متر)</label>
+          <input id="polygonShapeWidth" class="shape-dimension-input shape-width-input" type="number" min="200" max="6000" value="1000" required />
+          <label class="polygon-dimension-label polygon-height-label" for="polygonShapeHeight">ارتفاع (سانتی‌متر)</label>
+          <input id="polygonShapeHeight" class="shape-dimension-input shape-height-input" type="number" min="200" max="6000" value="1000" required />
         </div>
       </div>
       <div class="dialog-actions">
@@ -808,6 +869,34 @@
       }
     }
   </script>
+
+<script>
+/* Keep the large preview on the LEFT in sync with the selected SVG in the shape catalog. */
+(function () {
+  const catalogSelector = '.polygon-shape-catalog';
+  document.addEventListener('click', function (event) {
+    const option = event.target.closest(catalogSelector + ' .polygon-shape-option[data-shape]');
+    if (!option) return;
+    const dialog = option.closest('#polygonDialog');
+    if (!dialog) return;
+    const preview = dialog.querySelector('#polygonShapePreview');
+    const source = option.dataset.previewSrc || option.querySelector('.polygon-option-image')?.getAttribute('src');
+    if (preview && source) {
+      preview.setAttribute('src', source);
+      preview.dataset.selectedShape = option.dataset.shape || '';
+    }
+    dialog.querySelectorAll('.polygon-shape-option').forEach(function (item) {
+      const selected = item === option;
+      item.classList.toggle('is-selected', selected);
+      item.setAttribute('aria-pressed', String(selected));
+    });
+    dialog.dispatchEvent(new CustomEvent('polygon-shape-preview-change', {
+      bubbles: true, detail: { shape: option.dataset.shape, image: source }
+    }));
+  });
+})();
+</script>
+
 </body>
 
 </html>

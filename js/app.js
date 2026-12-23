@@ -77,7 +77,7 @@
   const panelTypeOptions = ['پنل معمولی', 'پنل دکوراتیو', 'پنل ساندویچی'];
   const shapeNames = {
     triangle: 'مثلث', 'triangle-inverted': 'مثلث وارونه',
-    circle: 'دایره', ellipse: 'بیضی', trapezoid: 'ذوزنقه',
+    circle: 'دایره', semicircle: 'نیم‌دایره', ellipse: 'بیضی', trapezoid: 'ذوزنقه',
     'trapezoid-inverted': 'ذوزنقه وارونه', parallelogram: 'متوازی‌الاضلاع',
     'parallelogram-inverted': 'متوازی‌الاضلاع وارونه', rhombus: 'لوزی',
     pentagon: 'پنج‌ضلعی', hexagon: 'شش‌ضلعی', heptagon: 'هفت‌ضلعی',
@@ -112,7 +112,7 @@
                   <button type="button" data-num="7">۷</button>
                   <button type="button" data-num="8">۸</button>
                   <button type="button" data-num="9">۹</button>
-                  <button type="button" data-action="clear">پاک کردن کامل</button>
+                  <button type="button" data-action="clear" style='font-size: 12px;'>پاک کردن کامل</button>
                   <button type="button" data-num="0">۰</button>
                   <button type="button" data-action="backspace"><i class="fa-regular fa-circle-xmark"></i></button>
                 </div>
@@ -539,7 +539,7 @@ const groupX =
   function drawRightDimensionNumber(value, x, y) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(95 * Math.PI / 180);
+    ctx.rotate(90 * Math.PI / 180);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(value), 0, 0);
@@ -666,6 +666,12 @@ const groupX =
       return p.x >= x + inset && p.x <= x + w - inset &&
         p.y >= y + inset && p.y <= y + h - inset;
     }
+    if (type === 'semicircle') {
+      const points = [];
+      for (let i = 0; i <= 90; i++) { const a = Math.PI + i * Math.PI / 90; points.push({ x: x + w / 2 + Math.cos(a) * w / 2, y: y + h + Math.sin(a) * h }); }
+      points.push({ x: x + w, y: y + h }, { x, y: y + h });
+      return inset ? getInsetPoints(points, inset) : points;
+    }
     if (type === 'circle' || type === 'ellipse') {
       const rx = Math.max(1, w / 2 - inset);
       const ry = Math.max(1, h / 2 - inset);
@@ -692,6 +698,14 @@ const groupX =
     };
   }
   function getCellAt(gp) {
+    // موقعیت مولین‌ها نسبت به فریم بیرونی ذخیره می‌شود؛
+    // مختصات شیشه ابتدا باید به همان دستگاه مختصات تبدیل شود.
+    const g = geom();
+    const inner = getInner();
+    gp = {
+      x: (inner.x - g.x + gp.x * inner.w) / Math.max(1, g.fw),
+      y: (inner.y - g.y + gp.y * inner.h) / Math.max(1, g.fh)
+    };
     const vertical = state.mullions.filter(m => {
       const range = getMullionRange(m, 'vertical');
       return gp.y >= range.first - 0.0001 && gp.y <= range.last + 0.0001;
@@ -865,6 +879,12 @@ const groupX =
     });
   }
   function getShapeOutlinePoints(type, x, y, w, h, inset = 0) {
+    if (type === 'semicircle') {
+      const points = [];
+      for (let i = 0; i <= 90; i++) { const a = Math.PI + i * Math.PI / 90; points.push({ x: x + w / 2 + Math.cos(a) * w / 2, y: y + h + Math.sin(a) * h }); }
+      points.push({ x: x + w, y: y + h }, { x, y: y + h });
+      return inset ? getInsetPoints(points, inset) : points;
+    }
     if (type === 'circle' || type === 'ellipse') {
       const points = [];
       for (let i = 0; i < 180; i++) {
@@ -1157,35 +1177,20 @@ const groupX =
               </select>
             </div>
             <div class="wd-form-line">
-              <label class="wd-form-label" for="polygonShapeType">نوع شکل</label>
-              <select id="polygonShapeType" class="wd-select-box">
-                <option value="triangle">مثلث</option>
-                <option value="triangle-inverted">مثلث برعکس</option>
-                <option value="circle">دایره</option>
-                <option value="ellipse">بیضی</option>
-                <option value="trapezoid">ذوزنقه</option>
-                <option value="trapezoid-inverted">ذوزنقه برعکس</option>
-                <option value="parallelogram">متوازی‌الاضلاع</option>
-                <option value="parallelogram-inverted">متوازی‌الاضلاع برعکس</option>
-                <option value="rhombus">لوزی</option>
-                <option value="pentagon">پنج‌ضلعی</option>
-                <option value="hexagon">شش‌ضلعی</option>
-                <option value="heptagon">هفت‌ضلعی</option>
-                <option value="octagon">هشت‌ضلعی</option>
-              </select>
-            </div>
-            <div class="wd-form-line">
-              <label class="wd-form-label" for="polygonShapeWidth">عرض</label>
-              <input id="polygonShapeWidth" class="wd-input-box" type="number" min="200" max="6000" value="200" required>
-            </div>
-            <div class="wd-form-line">
-              <label class="wd-form-label" for="polygonShapeHeight">ارتفاع</label>
-              <input id="polygonShapeHeight" class="wd-input-box" type="number" min="200" max="6000" value="200" required>
             </div>
             <div class="wd-form-line">
               <label class="wd-form-label" for="polygonShapeCount">تعداد</label>
               <input id="polygonShapeCount" class="wd-input-box" type="number" min="1" max="20" value="1" required>
             </div>
+          </div>
+          <div class="wd-nonrect-layout polygon-editor-layout">
+            <div class="polygon-shape-catalog">
+              <section class="polygon-shape-group"><h3>مثلث</h3><div class="polygon-shape-options"><button type="button" class="polygon-shape-option is-selected" data-shape="triangle">مثلث</button><button type="button" class="polygon-shape-option" data-shape="triangle-inverted">نیم‌مثلث / مثلث برعکس</button></div></section>
+              <section class="polygon-shape-group"><h3>دایره</h3><div class="polygon-shape-options"><button type="button" class="polygon-shape-option" data-shape="circle">دایره</button><button type="button" class="polygon-shape-option" data-shape="semicircle">نیم‌دایره</button><button type="button" class="polygon-shape-option" data-shape="ellipse">بیضی</button></div></section>
+              <section class="polygon-shape-group"><h3>چهارضلعی</h3><div class="polygon-shape-options"><button type="button" class="polygon-shape-option" data-shape="trapezoid">ذوزنقه</button><button type="button" class="polygon-shape-option" data-shape="trapezoid-inverted">ذوزنقه برعکس</button><button type="button" class="polygon-shape-option" data-shape="parallelogram">متوازی‌الاضلاع</button><button type="button" class="polygon-shape-option" data-shape="parallelogram-inverted">متوازی‌الاضلاع برعکس</button><button type="button" class="polygon-shape-option" data-shape="rhombus">لوزی</button></div></section>
+              <section class="polygon-shape-group"><h3>چندضلعی</h3><div class="polygon-shape-options"><button type="button" class="polygon-shape-option" data-shape="pentagon">پنج‌ضلعی</button><button type="button" class="polygon-shape-option" data-shape="hexagon">شش‌ضلعی</button><button type="button" class="polygon-shape-option" data-shape="heptagon">هفت‌ضلعی</button><button type="button" class="polygon-shape-option" data-shape="octagon">هشت‌ضلعی</button></div></section>
+            </div>
+            <div class="shape-preview-box polygon-preview-box"><img id="polygonShapePreview" class="shape-preview-image" alt="پیش‌نمایش شکل انتخاب‌شده"><label class="polygon-dimension-label polygon-width-label" for="polygonShapeWidth">عرض (سانتی‌متر)</label><input id="polygonShapeWidth" class="shape-dimension-input shape-width-input" type="number" min="200" max="6000" value="1000" required><label class="polygon-dimension-label polygon-height-label" for="polygonShapeHeight">ارتفاع (سانتی‌متر)</label><input id="polygonShapeHeight" class="shape-dimension-input shape-height-input" type="number" min="200" max="6000" value="1000" required></div>
           </div>
           <div class="dialog-actions">
             <button type="button" id="cancelPolygon">انصراف</button>
@@ -1201,6 +1206,16 @@ const groupX =
     const dialog = $('polygonDialog');
     const form = $('polygonForm');
     const $p = id => document.getElementById('polygon' + id);
+    function updatePolygonPreview() {
+      const type = dialog.dataset.selectedShape || 'triangle';
+      dialog.querySelectorAll('.polygon-shape-option').forEach(button => button.classList.toggle('is-selected', button.dataset.shape === type));
+      const image = $('polygonShapePreview');
+      if (!image) return;
+      const paths = { triangle:'M50 5 L95 95 L5 95 Z', 'triangle-inverted':'M5 5 L95 5 L50 95 Z', circle:'', semicircle:'M5 50 A45 45 0 0 1 95 50 L5 50 Z', ellipse:'', trapezoid:'M28 5 L72 5 L95 95 L5 95 Z', 'trapezoid-inverted':'M5 5 L95 5 L72 95 L28 95 Z', parallelogram:'M28 5 L95 5 L72 95 L5 95 Z', 'parallelogram-inverted':'M5 5 L72 5 L95 95 L28 95 Z', rhombus:'M50 5 L95 50 L50 95 L5 50 Z', pentagon:'M50 5 L95 40 L77 95 L23 95 L5 40 Z', hexagon:'M25 5 L75 5 L98 50 L75 95 L25 95 L2 50 Z', heptagon:'M50 3 L89 21 L99 62 L72 96 L28 96 L1 62 L11 21 Z', octagon:'M30 3 L70 3 L97 30 L97 70 L70 97 L30 97 L3 70 L3 30 Z' };
+      const body = type === 'circle' ? '<circle cx="50" cy="50" r="44"/>' : type === 'ellipse' ? '<ellipse cx="50" cy="50" rx="46" ry="34"/>' : `<path d="${paths[type] || paths.triangle}"/>`;
+      image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="#bfe8f7" stroke="#172b46" stroke-width="2.5" stroke-linejoin="round">${body}</g></svg>`);
+    }
+    dialog.querySelectorAll('.polygon-shape-option').forEach(button => button.addEventListener('click', () => { dialog.dataset.selectedShape = button.dataset.shape; updatePolygonPreview(); }));
     if (!btn || btn.dataset.shapeReady) return;
     btn.dataset.shapeReady = '1';
     btn.addEventListener('click', () => {
@@ -1222,7 +1237,8 @@ const groupX =
       $p('ShapeWidth').value = state.width;
       $p('ShapeHeight').value = state.height;
       $p('ShapeCount').value = state.count;
-      $p('ShapeType').value = state.shape === 'rectangle' ? 'triangle' : state.shape;
+      dialog.dataset.selectedShape = state.shape === 'rectangle' ? 'triangle' : state.shape;
+      updatePolygonPreview();
       updatePolygonOptions();
       dialog.showModal();
     });
@@ -1241,6 +1257,7 @@ const groupX =
     }
     $p('System').addEventListener('change', updatePolygonOptions);
     dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+    updatePolygonPreview();
     $('cancelPolygon').addEventListener('click', () => dialog.close());
     form.addEventListener('submit', e => {
       e.preventDefault();
@@ -1270,7 +1287,7 @@ const groupX =
       state.width = w;
       state.height = h;
       state.count = Math.floor(c);
-      state.shape = $p('ShapeType').value;
+      state.shape = dialog.dataset.selectedShape || 'triangle';
       state.mullions = [];
       state.horizontalMullions = [];
       state.openings = [];
@@ -1402,24 +1419,24 @@ const groupX =
         const vertical = state.tool === 'mullion';
         // پیش‌نمایش از مرز داخلی فریم تا مرز داخلی فریم کشیده می‌شود.
         const pos = vertical
-          ? (p.x - inner.x) / Math.max(1, inner.w)
-          : (p.y - inner.y) / Math.max(1, inner.h);
+          ? (p.x - g.x) / Math.max(1, g.fw)
+          : (p.y - g.y) / Math.max(1, g.fh);
         const mw = Math.max(3, state.mullionWidth * g.scale * (g.profileScale || 1));
         const leftM = cell.leftId == null ? null : state.mullions.find(m => m.id === cell.leftId);
         const rightM = cell.rightId == null ? null : state.mullions.find(m => m.id === cell.rightId);
         const topM = cell.topId == null ? null : state.horizontalMullions.find(m => m.id === cell.topId);
         const bottomM = cell.bottomId == null ? null : state.horizontalMullions.find(m => m.id === cell.bottomId);
-        const leftEdge = leftM ? inner.x + leftM.pos * inner.w + mw / 2 : inner.x;
-        const rightEdge = rightM ? inner.x + rightM.pos * inner.w - mw / 2 : inner.x + inner.w;
-        const topEdge = topM ? inner.y + topM.pos * inner.h + mw / 2 : inner.y;
-        const bottomEdge = bottomM ? inner.y + bottomM.pos * inner.h - mw / 2 : inner.y + inner.h;
+        const leftEdge = leftM ? g.x + leftM.pos * g.fw + mw / 2 : inner.x;
+        const rightEdge = rightM ? g.x + rightM.pos * g.fw - mw / 2 : inner.x + inner.w;
+        const topEdge = topM ? g.y + topM.pos * g.fh + mw / 2 : inner.y;
+        const bottomEdge = bottomM ? g.y + bottomM.pos * g.fh - mw / 2 : inner.y + inner.h;
         ctx.save();
         ctx.strokeStyle = '#1672f9';
         ctx.fillStyle = 'rgba(22,114,249,.18)';
         ctx.lineWidth = 2;
         ctx.setLineDash([]);
         if (vertical) {
-          const mx = inner.x + pos * inner.w;
+          const mx = g.x + pos * g.fw;
           const y1 = topEdge;
           const y2 = bottomEdge;
           ctx.fillRect(mx - mw / 2, y1, mw, y2 - y1);
@@ -1438,7 +1455,7 @@ const groupX =
           ctx.fillText(String(leftWidth), (leftEdge + mx) / 2, y - Math.max(12, state.dimensionFontSize * g.scale * getMobileDimensionScale(g.w <= 600) * 0.75));
           ctx.fillText(String(rightWidth), (mx + rightEdge) / 2, y - Math.max(12, state.dimensionFontSize * g.scale * getMobileDimensionScale(g.w <= 600) * 0.75));
         } else {
-          const my = inner.y + pos * inner.h;
+          const my = g.y + pos * g.fh;
           const x1 = leftEdge;
           const x2 = rightEdge;
           ctx.fillRect(x1, my - mw / 2, x2 - x1, mw);
@@ -1454,14 +1471,13 @@ const groupX =
           ctx.textAlign = 'left';
           const topHeight = Math.max(0, roundDimensionToFive((my - topEdge) / Math.max(1, inner.h) * Number(state.height || 0)));
           const bottomHeight = Math.max(0, roundDimensionToFive((bottomEdge - my) / Math.max(1, inner.h) * Number(state.height || 0)));
-          drawRightDimensionNumber(topHeight, guideX + 12, (topEdge + my) / 2);
-          drawRightDimensionNumber(bottomHeight, guideX + 12, (my + bottomEdge) / 2);
+          drawRightDimensionNumber(topHeight, guideX + 20, (topEdge + my) / 2);
+          drawRightDimensionNumber(bottomHeight, guideX + 20, (my + bottomEdge) / 2);
         }
         ctx.restore();
       } else if (gp && !isPointInsideOpening(p) &&
         (state.tool === 'mullion' || state.tool === 'horizontalMullion') &&
         Number(state.toolCount || 1) > 1) {
-        // پیش‌نمایش مولین‌های ۲ و ۳: از مرز داخلی فریم تا مرز داخلی فریم
         const cell = getCellAt(gp);
         const vertical = state.tool === 'mullion';
         const mw = Math.max(3, state.mullionWidth * g.scale * (g.profileScale || 1));
@@ -1473,10 +1489,10 @@ const groupX =
         const rightPos = rightM ? Number(rightM.pos) : 1;
         const topPos = topM ? Number(topM.pos) : 0;
         const bottomPos = bottomM ? Number(bottomM.pos) : 1;
-        const leftEdge = leftM ? inner.x + leftPos * inner.w + mw / 2 : inner.x;
-        const rightEdge = rightM ? inner.x + rightPos * inner.w - mw / 2 : inner.x + inner.w;
-        const topEdge = topM ? inner.y + topPos * inner.h + mw / 2 : inner.y;
-        const bottomEdge = bottomM ? inner.y + bottomPos * inner.h - mw / 2 : inner.y + inner.h;
+        const leftEdge = leftM ? g.x + leftPos * g.fw + mw / 2 : inner.x;
+        const rightEdge = rightM ? g.x + rightPos * g.fw - mw / 2 : inner.x + inner.w;
+        const topEdge = topM ? g.y + topPos * g.fh + mw / 2 : inner.y;
+        const bottomEdge = bottomM ? g.y + bottomPos * g.fh - mw / 2 : inner.y + inner.h;
         const count = Math.min(3, Math.max(2, Number(state.toolCount || 2)));
         ctx.save();
         ctx.strokeStyle = '#1672f9';
@@ -1486,11 +1502,11 @@ const groupX =
         for (let i = 1; i <= count; i++) {
           const fraction = i / (count + 1);
           if (vertical) {
-            const mx = inner.x + (leftPos + (rightPos - leftPos) * fraction) * inner.w;
+            const mx = g.x + (leftPos + (rightPos - leftPos) * fraction) * g.fw;
             ctx.fillRect(mx - mw / 2, topEdge, mw, bottomEdge - topEdge);
             ctx.strokeRect(mx - mw / 2 + 1, topEdge + 1, Math.max(0, mw - 2), Math.max(0, bottomEdge - topEdge - 2));
           } else {
-            const my = inner.y + (topPos + (bottomPos - topPos) * fraction) * inner.h;
+            const my = g.y + (topPos + (bottomPos - topPos) * fraction) * g.fh;
             ctx.fillRect(leftEdge, my - mw / 2, rightEdge - leftEdge, mw);
             ctx.strokeRect(leftEdge + 1, my - mw / 2 + 1, Math.max(0, rightEdge - leftEdge - 2), Math.max(0, mw - 2));
           }
@@ -1500,8 +1516,8 @@ const groupX =
         // مولین سراسری: از مرز داخلی فریم تا مرز داخلی فریم
         const vertical = state.tool === 'fullVerticalMullion';
         const pos = vertical
-          ? (p.x - inner.x) / Math.max(1, inner.w)
-          : (p.y - inner.y) / Math.max(1, inner.h);
+          ? (p.x - g.x) / Math.max(1, g.fw)
+          : (p.y - g.y) / Math.max(1, g.fh);
         const mw = Math.max(3, state.mullionWidth * g.scale * (g.profileScale || 1));
         ctx.save();
         ctx.strokeStyle = '#1672f9';
@@ -1511,7 +1527,7 @@ const groupX =
         ctx.fillStyle = 'rgba(22,114,249,.18)';
         ctx.textBaseline = 'middle';
         if (vertical) {
-          const mx = inner.x + pos * inner.w;
+          const mx = g.x + pos * g.fw;
           const y1 = inner.y;
           const y2 = inner.y + inner.h;
           ctx.fillRect(mx - mw / 2, y1, mw, inner.h);
@@ -1526,7 +1542,7 @@ const groupX =
           ctx.fillText(String(Math.max(0, Math.round(pos * state.width + 1e-7))), (inner.x + mx) / 2, y - 18);
           ctx.fillText(String(Math.max(0, Math.round((1 - pos) * state.width + 1e-7))), (mx + inner.x + inner.w) / 2, y - 18);
         } else {
-          const my = inner.y + pos * inner.h;
+          const my = g.y + pos * g.fh;
           const x1 = inner.x;
           const x2 = inner.x + inner.w;
           ctx.fillRect(x1, my - mw / 2, inner.w, mw);
@@ -1723,7 +1739,9 @@ const groupX =
       ctx.clip();
     }
     drawFrontOpeningGuides(g, inner);
-    const hardwareScale = g.scale || 1;
+    // مقیاس یراق‌آلات در موبایل باید دقیقاً با فریم، مولین و پنل هماهنگ باشد.
+    // در دسکتاپ profileScale برابر ۱ است؛ بنابراین ظاهر دسکتاپ تغییر نمی‌کند.
+    const hardwareScale = (g.scale || 1) * (g.profileScale || 1);
     state.openings.forEach((o, i) => {
       const b = getOpeningBounds(o, inner);
       let ox = b.x;
@@ -1732,7 +1750,7 @@ const groupX =
       let oh = b.h;
       const ft = Math.max(
         1,
-        state.sashFrame * (o.isDoor ? 1.45 : 1) * hardwareScale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches)
+        state.sashFrame * (o.isDoor ? 1.45 : 1) * hardwareScale
       );
       const overlap = Math.min(3, ft * 0.15);
       if (!b.leftM) {
@@ -1747,7 +1765,7 @@ const groupX =
       if (!b.bottomM) oh += overlap;
       const glassBorder = Math.max(
         1,
-        state.glassBorder * hardwareScale * getMobileDimensionScale(window.matchMedia('(max-width: 600px)').matches)
+        state.glassBorder * hardwareScale
       );
       const glassY = oy + ft;
       const glassH = Math.max(0, oh - ft * 2);
@@ -3691,6 +3709,12 @@ const groupX =
     }
 
     let outline;
+    if (type === 'semicircle') {
+      const points = [];
+      for (let i = 0; i <= 90; i++) { const a = Math.PI + i * Math.PI / 90; points.push({ x: x + w / 2 + Math.cos(a) * w / 2, y: y + h + Math.sin(a) * h }); }
+      points.push({ x: x + w, y: y + h }, { x, y: y + h });
+      return inset ? getInsetPoints(points, inset) : points;
+    }
     if (type === 'circle' || type === 'ellipse') {
       outline = [];
       for (let i = 0; i < 180; i++) {
@@ -3838,25 +3862,26 @@ const groupX =
     const heightOffset = (isMobile ? 48 : 60) * measureScale;
     const widthGap = 22.5 * measureScale;
     const heightGap = 22.5 * measureScale;
-    const labelSize = 18 * measureScale;
+    const labelSize = 18 * measureScale; // اندازه‌های کلی؛ بدون تغییر
+    const segmentLabelSize = 16 * measureScale; // اندازه اعداد سبزِ عرض ستون و ارتفاع ردیف
     const tickSize = 10 * measureScale;
     ctx.save();
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = measureScale;
     ctx.setLineDash([]);
-    function drawWidth(x1, x2, yy, value, type = 'width', index = null) {
+    function drawWidth(x1, x2, yy, value, type = 'width', index = null, customLabelSize = labelSize, customGap = widthGap) {
       const mid = (x1 + x2) / 2;
-      const gap = Math.min((x2 - x1) / 2, widthGap);
+      const gap = Math.min((x2 - x1) / 2, customGap);
       line(x1, yy, mid - gap, yy);
       line(mid + gap, yy, x2, yy);
       line(x1, yy - tickSize, x1, yy + tickSize);
       line(x2, yy - tickSize, x2, yy + tickSize);
-      dimensionText(String(value), mid, yy, labelSize, type, index);
+      dimensionText(String(value), mid, yy, customLabelSize, type, index);
     }
-    function drawHeight(yy1, yy2, xx, value, type = 'height', index = null) {
+    function drawHeight(yy1, yy2, xx, value, type = 'height', index = null, customLabelSize = labelSize, customGap = heightGap) {
       const mid = (yy1 + yy2) / 2;
-      const gap = Math.min((yy2 - yy1) / 2, heightGap);
+      const gap = Math.min((yy2 - yy1) / 2, customGap);
       line(xx, yy1, xx, mid - gap);
       line(xx, mid + gap, xx, yy2);
       line(xx - tickSize, yy1, xx + tickSize, yy1);
@@ -3864,11 +3889,11 @@ const groupX =
       ctx.save();
       ctx.translate(xx - 15 * measureScale, mid);
       ctx.rotate(-Math.PI / 2);
-      text(String(value), 0, 16 * measureScale, labelSize);
+      text(String(value), 0, 16 * measureScale, customLabelSize);
       ctx.restore();
       dimensionLabels.push({
         x: xx - 15 * measureScale, y: mid, type, index,
-        value: Number(value), radius: 20 * measureScale
+        value: Number(value), radius: Math.max(16 * measureScale, customLabelSize)
       });
     }
     // فریم اصلی
@@ -3940,7 +3965,7 @@ const groupX =
           index < mainVerticalBounds.length - 1 &&
           Math.abs(value - b) <= 0.002 && Math.abs(mainVerticalBounds[index + 1] - r) <= 0.002
         );
-        drawWidth(sx, ex, columnY, columnValues[i], mainIndex >= 0 ? 'column' : 'openingColumn', mainIndex >= 0 ? mainIndex : null);
+        drawWidth(sx, ex, columnY, columnValues[i], mainIndex >= 0 ? 'column' : 'openingColumn', mainIndex >= 0 ? mainIndex : null, segmentLabelSize, 15 * measureScale);
       });
     }
     // اندازه ردیف‌ها: مولین‌های فریم اصلی و لنگه روی یک خط اندازه‌گیری مشترک
@@ -3965,7 +3990,7 @@ const groupX =
           index < mainHorizontalBounds.length - 1 &&
           Math.abs(value - b) <= 0.002 && Math.abs(mainHorizontalBounds[index + 1] - next) <= 0.002
         );
-        drawHeight(sy, ey, rowX, rowValues[i], mainIndex >= 0 ? 'row' : 'openingRow', mainIndex >= 0 ? mainIndex : null);
+        drawHeight(sy, ey, rowX, rowValues[i], mainIndex >= 0 ? 'row' : 'openingRow', mainIndex >= 0 ? mainIndex : null, segmentLabelSize, 15 * measureScale);
       });
     }
     ctx.restore();
@@ -4265,6 +4290,21 @@ const groupX =
       }, 360);
     }, timer);
   }
+  // نمایش وضعیت اتصال اینترنت با همان پیام سیستمی برنامه
+  let internetConnectionState = navigator.onLine;
+  if (!internetConnectionState) {
+    showMessage('اتصال اینترنت قطع است.', 'error', 5000);
+  }
+  window.addEventListener('offline', () => {
+    if (!internetConnectionState) return;
+    internetConnectionState = false;
+    showMessage('اتصال اینترنت قطع شد.', 'error', 5000);
+  });
+  window.addEventListener('online', () => {
+    if (internetConnectionState) return;
+    internetConnectionState = true;
+    showMessage('اتصال اینترنت دوباره برقرار شد.', 'success', 4000);
+  });
   function clearGesture(e) {
     activePointers.delete(e.pointerId);
     if (activePointers.size < 2) pinchStart = null;
@@ -4852,7 +4892,7 @@ const groupX =
         const candidate = {
           id: lastId,
           pos: state.tool === 'fullVerticalMullion'
-            ? gp.x
+            ? (getInner().x - geom().x + gp.x * getInner().w) / Math.max(1, geom().fw)
             : left + (right - left) * i / (n + 1),
           topId: state.tool === 'fullVerticalMullion' ? null : cell.topId,
           bottomId: state.tool === 'fullVerticalMullion' ? null : cell.bottomId,
@@ -4900,7 +4940,7 @@ const groupX =
         const candidate = {
           id: lastId,
           pos: state.tool === 'fullHorizontalMullion'
-            ? gp.y
+            ? (getInner().y - geom().y + gp.y * getInner().h) / Math.max(1, geom().fh)
             : top + (bottom - top) * i / (n + 1),
           leftId: state.tool === 'fullHorizontalMullion' ? null : cell.leftId,
           rightId: state.tool === 'fullHorizontalMullion' ? null : cell.rightId,
@@ -5683,6 +5723,9 @@ const groupX =
     renderTempLayerCards();
   }
 
+  $('cancelNew').addEventListener('click', () => $('newDialog').close());
+  $('newDialog').querySelector('.close-dialog')?.addEventListener('click', () => $('newDialog').close());
+  $('newDialog').querySelector('form')?.addEventListener('submit', e => { e.preventDefault(); $('createBtn').click(); });
   $('newBtn').addEventListener('click', () => {
     $('newWidth').value = state.width;
     $('newHeight').value = state.height;
